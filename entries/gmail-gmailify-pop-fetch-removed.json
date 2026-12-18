@@ -1,0 +1,110 @@
+{
+  "id": "gmail-gmailify-pop-fetch-removed",
+  "title": "Gmail: Gmailify and POP fetching from other accounts removed",
+  "kind": "stops_working",
+  "vendor": "Google",
+  "product": "Gmail",
+  "date": "2027-01",
+  "date_precision": "month",
+  "date_as_stated": "In January 2027",
+  "date_note": null,
+  "time": null,
+  "time_zone": null,
+  "other_dates": [],
+  "what_breaks": "Gmail on the web will stop bringing in email from other accounts. Two features end: Gmailify, and \"Check mail from other accounts\" using POP. \"Send as\" for other addresses is not ending.",
+  "who_is_affected": "Offices that use Gmailify or \"Check mail from other accounts\" in Gmail on the web to collect mail from another email provider.",
+  "what_to_do": "Google's notice lists these options: use your email provider's own website or app, use a desktop mail app, use the Gmail app on mobile, or auto-forward mail to Gmail.",
+  "source_url": "https://support.google.com/mail/answer/17101213?hl=en",
+  "source_title": "Learn about changes to third-party email account support in Gmail - Gmail Help",
+  "source_last_updated": "2026-12-16",
+  "last_checked": "2026-12-17",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "In January 2027, we're ending support for two features that allowed you to bring third-party emails into Gmail on the web:",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Check mail from other accounts (POP): Gmail on the web will no longer pull in emails from third-party accounts using POP.",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Gmailify: This feature allows you to get Gmail features applied to your third-party email account",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "The option to Check mail from other accounts will no longer be available in Gmail on your computer.",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Use your email provider's website or app",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Use a desktop mail app",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Use the Gmail app on mobile",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Auto-forward mail to Gmail",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "changes",
+      "quote": "Send as for third-party accounts is staying — After reviewing feedback from our customers, Gmail will no longer end support for the Send as feature for non-Gmail addresses.",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "changes",
+      "quote": "We've updated this article to confirm that Send as remains supported for personal Google Accounts and Google Workspace accounts.",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": [
+    {
+      "changed_on": "2026-12-16",
+      "summary": "Google reversed its plan to end \"Send as\" for non-Gmail addresses. \"Send as\" stays supported for personal Google Accounts and Google Workspace accounts.",
+      "source_url": "https://support.google.com/mail/answer/17101213?hl=en"
+    }
+  ]
+}

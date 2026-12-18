@@ -1,0 +1,88 @@
+{
+  "id": "exchange-online-smtp-auth-basic-auth",
+  "title": "Exchange Online: basic authentication for SMTP AUTH turned off by default",
+  "kind": "stops_working",
+  "vendor": "Microsoft",
+  "product": "Exchange Online",
+  "date": "2026-12",
+  "date_precision": "month",
+  "date_as_stated": "End of December 2026",
+  "date_note": null,
+  "time": null,
+  "time_zone": null,
+  "other_dates": [],
+  "what_breaks": "Basic authentication for SMTP AUTH is turned off by default for existing tenants. Microsoft says administrators will still be able to enable it if needed.",
+  "who_is_affected": "Mailboxes hosted in Exchange Online that send email using SMTP AUTH. Microsoft says SMTP AUTH is used by POP3 and IMAP4 email clients, and by applications, reporting servers and multifunction devices that send email.",
+  "what_to_do": "Microsoft's guide for devices and applications that send email recommends modern authentication (OAuth). As alternatives to basic authentication, it lists High Volume Email for Microsoft 365 for email sent only to people inside the organization, and Azure Communication Services Email for email sent to people inside and outside it.",
+  "source_url": "https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835",
+  "source_title": "Updated Exchange Online SMTP AUTH Basic Authentication Deprecation Timeline",
+  "source_last_updated": "2026-01-29",
+  "last_checked": "2026-12-17",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "End of December 2026: SMTP AUTH Basic Authentication will be disabled by default for existing tenants. Administrators will still be able to enable it if needed.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835",
+      "page_last_updated": "2026-01-29",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "End of December 2026: SMTP AUTH Basic Authentication will be disabled by default for existing tenants. Administrators will still be able to enable it if needed.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835",
+      "page_last_updated": "2026-01-29",
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "SMTP client email submissions (also known as authenticated SMTP submissions or SMTP AUTH) are used in the following scenarios: POP3 and IMAP4 clients... Applications, reporting servers, and multifunction devices that generate and send email messages.",
+      "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "These settings only apply to mailboxes that are hosted in Exchange Online (Office 365 or Microsoft 365).",
+      "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "We recommend using Modern authentication (OAuth) to connect to our service.",
+      "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Client SMTP submission using Basic authentication in Exchange Online is scheduled for deprecation, see timeline information. We strongly recommend using one of the following alternative methods instead:",
+      "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Send email to internal recipients only: Use High Volume Email for Microsoft 365.",
+      "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Send email to internal and external recipients: Use Azure Communication Services Email.",
+      "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": []
+}

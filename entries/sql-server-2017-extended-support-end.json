@@ -1,0 +1,64 @@
+{
+  "id": "sql-server-2017-extended-support-end",
+  "title": "SQL Server 2017: extended support ends",
+  "kind": "support_ends",
+  "vendor": "Microsoft",
+  "product": "SQL Server 2017",
+  "date": "2027-10-12",
+  "date_precision": "day",
+  "date_as_stated": null,
+  "date_note": "Microsoft's pages give two dates: October 12, 2027 on its \"Ending Support in 2027\" page, and October 13, 2027 on the SQL Server 2017 lifecycle page, which shows dates in Pacific time. We list the earlier one.",
+  "time": null,
+  "time_zone": null,
+  "other_dates": [],
+  "what_breaks": "Extended support for SQL Server 2017 ends.",
+  "who_is_affected": "SQL Server 2017 on Windows and on Linux, all editions.",
+  "what_to_do": "Microsoft's SQL Server end-of-support page says to upgrade to a supported version.",
+  "source_url": "https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017",
+  "source_title": "SQL Server 2017 - Microsoft Lifecycle | Microsoft Learn",
+  "source_last_updated": null,
+  "last_checked": "2026-12-17",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "SQL Server 2017 | Sep 29, 2017 | Oct 12, 2022 | Oct 13, 2027",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "date",
+      "quote": "SQL Server 2017 | October 12, 2027",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2027",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "date",
+      "quote": "Support dates are shown in the Pacific Time Zone (PT) - Redmond, WA, USA.",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "on Linux (all editions), on Windows (all editions)",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Upgrade your SQL Server instance to a supported version",
+      "url": "https://learn.microsoft.com/en-us/sql/sql-server/end-of-support/sql-server-end-of-support-overview?view=sql-server-ver17",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": []
+}

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://groundedcontinuity.pages.dev/schema/entry.schema.json",
+  "title": "Grounded Continuity entry",
+  "description": "One upcoming vendor deadline, with the vendor's own words as evidence. See SPEC.md section 3.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "title", "kind", "vendor", "product", "date", "date_precision",
+    "date_as_stated", "date_note", "time", "time_zone", "other_dates",
+    "what_breaks", "who_is_affected", "what_to_do", "source_url",
+    "source_title", "source_last_updated", "last_checked", "evidence", "changes"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "kind": { "enum": ["stops_working", "support_ends"] },
+    "vendor": { "type": "string", "minLength": 1 },
+    "product": { "type": "string", "minLength": 1 },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$" },
+    "date_precision": { "enum": ["day", "month"] },
+    "date_as_stated": { "type": ["string", "null"] },
+    "date_note": { "type": ["string", "null"] },
+    "time": { "type": ["string", "null"], "pattern": "^([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d$" },
+    "time_zone": { "type": ["string", "null"], "minLength": 1 },
+    "other_dates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "date_precision", "applies_to"],
+        "properties": {
+          "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$" },
+          "date_precision": { "enum": ["day", "month"] },
+          "applies_to": { "type": "string", "minLength": 1 }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "date_precision": { "const": "day" } } },
+            "then": { "properties": { "date": { "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } } },
+            "else": { "properties": { "date": { "pattern": "^\\d{4}-\\d{2}$" } } }
+          }
+        ]
+      }
+    },
+    "what_breaks": { "type": "string", "minLength": 1 },
+    "who_is_affected": { "type": ["string", "null"] },
+    "what_to_do": { "type": ["string", "null"] },
+    "source_url": { "type": ["string", "null"], "pattern": "^https://\\S+$" },
+    "source_title": { "type": ["string", "null"] },
+    "source_last_updated": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "last_checked": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "quote", "url", "page_last_updated", "retrieved_on", "status"],
+        "properties": {
+          "field": { "enum": ["date", "time", "other_dates", "what_breaks", "who_is_affected", "what_to_do", "changes"] },
+          "quote": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "pattern": "^https://\\S+$" },
+          "page_last_updated": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "retrieved_on": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "status": { "enum": ["CONFIRMED", "INFERRED"] }
+        }
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["changed_on", "summary", "source_url"],
+        "properties": {
+          "changed_on": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "summary": { "type": "string", "minLength": 1 },
+          "source_url": { "type": ["string", "null"], "pattern": "^https://\\S+$" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "date_precision": { "const": "day" } } },
+      "then": { "properties": { "date": { "pattern": "^\\d{4}-\\d{2}-\\d{2}$" } } },
+      "else": { "properties": { "date": { "pattern": "^\\d{4}-\\d{2}$" } } }
+    },
+    {
+      "if": { "properties": { "time": { "type": "string" } }, "required": ["time"] },
+      "then": {
+        "properties": {
+          "time_zone": { "type": "string" },
+          "date_precision": { "const": "day" }
+        }
+      },
+      "else": { "properties": { "time_zone": { "type": "null" } } }
+    },
+    {
+      "if": { "properties": { "source_url": { "type": "string" } }, "required": ["source_url"] },
+      "then": { "properties": { "last_checked": { "type": "string" } } },
+      "else": { "properties": { "last_checked": { "type": "null" } } }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+// Cloudflare Workers static assets: serves dist/ only. There is no Worker
+// script ("main"), so requests to these files are free and unlimited.
+// https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
+{
+  "name": "grounded-continuity",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist/",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

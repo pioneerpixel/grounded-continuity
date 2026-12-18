@@ -1,0 +1,253 @@
+"""Built HTML: pages exist, sorting, sections, links, JSON, no JavaScript."""
+import calendar
+import json
+import re
+from datetime import date
+from urllib.parse import urlsplit
+
+import pytest
+from jsonschema import Draft202012Validator
+
+import build
+from conftest import ROOT
+from htmlutil import parse_file
+
+HOME_DATES = [date(2026, 12, 17), date(2027, 1, 1), date(2027, 1, 13),
+              date(2027, 2, 2), date(2027, 10, 14)]
+
+
+def all_pages(site_dir):
+    return sorted(site_dir.rglob("*.html"))
+
+
+def home(site_dir):
+    return parse_file(site_dir / "index.html")
+
+
+def test_every_entry_has_a_page_and_a_home_row(site_dir, entries):
+    ids = {e["id"] for e in entries}
+    for i in ids:
+        assert (site_dir / "deadlines" / i / "index.html").is_file(), f"no page for {i}"
+    row_ids = {r["attrs"]["data-id"] for r in home(site_dir).rows}
+    assert row_ids == ids
+    linked = {h for h in home(site_dir).attr_values("href") if h.startswith("/deadlines/")}
+    assert linked == {f"/deadlines/{i}/" for i in ids}
+    on_disk = {p.name for p in (site_dir / "deadlines").iterdir()}
+    assert on_disk == ids, "a page exists with no entry"
+
+
+def test_missing_source_is_visibly_marked(site_dir, entries):
+    rows = {r["attrs"]["data-id"]: r for r in home(site_dir).rows}
+    for e in entries:
+        page = parse_file(site_dir / "deadlines" / e["id"] / "index.html")
+        if e["source_url"] is None:
+            assert page.has_missing_mark(), f"{e['id']}: entry page lacks data-missing=source"
+            assert rows[e["id"]]["missing"], f"{e['id']}: home row lacks its tag"
+            assert "Source link not yet added" in page.text
+        else:
+            assert not page.has_missing_mark()
+            assert not rows[e["id"]]["missing"]
+            assert e["source_url"] in page.attr_values("href")
+
+
+def test_lists_are_sorted(site_dir):
+    rows = home(site_dir).rows
+    up = [r["attrs"]["data-sort-date"] for r in rows if r["section"] == "upcoming"]
+    gone = [r["attrs"]["data-sort-date"] for r in rows if r["section"] == "passed"]
+    assert up == sorted(up)
+    assert gone == sorted(gone, reverse=True)
+
+
+@pytest.mark.parametrize("on", HOME_DATES, ids=str)
+def test_entries_are_in_the_right_section(tmp_path, entries, on):
+    out = tmp_path / "dist"
+    build.build_site(ROOT, out, on)
+    rows = {r["attrs"]["data-id"]: r for r in home(out).rows}
+    for e in entries:
+        if e["date_precision"] == "day":
+            last = date.fromisoformat(e["date"])
+        else:
+            y, m = map(int, e["date"].split("-"))
+            last = date(y, m, calendar.monthrange(y, m)[1])
+        expected = "passed" if on > last else "upcoming"
+        assert rows[e["id"]]["section"] == expected, (e["id"], str(on))
+        assert rows[e["id"]]["attrs"]["data-status"] == expected
+    doc = [r["attrs"]["data-sort-date"] for r in home(out).rows if r["section"] == "upcoming"]
+    assert doc == sorted(doc)
+    doc = [r["attrs"]["data-sort-date"] for r in home(out).rows if r["section"] == "passed"]
+    assert doc == sorted(doc, reverse=True)
+
+
+def test_both_sections_are_exercised(tmp_path):
+    out = tmp_path / "dist"
+    build.build_site(ROOT, out, date(2027, 1, 13))
+    sections = {r["section"] for r in home(out).rows}
+    assert sections == {"upcoming", "passed"}
+    page = parse_file(out / "deadlines" / "windows-server-2016-extended-support-end" / "index.html")
+    assert "This date has passed." in page.text
+
+
+def test_empty_section_says_none(tmp_path):
+    out = tmp_path / "dist"
+    build.build_site(ROOT, out, date(2026, 12, 17))
+    assert "None right now." in home(out).text  # Already passed is empty on this date
+
+
+def resolve(site_dir, page_path, href):
+    parts = urlsplit(href)
+    if parts.scheme or href.startswith("//") or href.startswith("mailto:"):
+        return None
+    path = parts.path or "/" + page_path.relative_to(site_dir).as_posix()
+    target = site_dir / path.lstrip("/")
+    if path.endswith("/"):
+        target = target / "index.html"
+    return target
+
+
+def test_internal_links_resolve(site_dir):
+    for page_path in all_pages(site_dir):
+        page = parse_file(page_path)
+        ids = set(page.attr_values("id"))
+        for href in page.attr_values("href") + page.attr_values("src"):
+            if href.startswith("#"):
+                assert href[1:] in ids, f"{page_path.name}: no anchor {href}"
+                continue
+            target = resolve(site_dir, page_path, href)
+            if target is not None:
+                assert target.is_file(), f"{page_path}: broken link {href}"
+
+
+def test_deadlines_json_matches_entries_and_schema(site_dir, entries):
+    data = json.loads((site_dir / "deadlines.json").read_text(encoding="utf-8"))
+    assert data["schema_version"] == "1"
+    assert data["site"] == "Grounded Continuity"
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", data["generated_on"])
+    assert {e["id"] for e in data["entries"]} == {e["id"] for e in entries}
+    by_id = {e["id"]: e for e in entries}
+    schema = json.loads((site_dir / "schema" / "entry.schema.json").read_text(encoding="utf-8"))
+    validator = Draft202012Validator(schema)
+    for e in data["entries"]:
+        assert e["status"] in ("upcoming", "passed")
+        rest = {k: v for k, v in e.items() if k != "status"}
+        assert rest == by_id[e["id"]]
+        assert not list(validator.iter_errors(rest))
+    order = [e["id"] for e in data["entries"]]
+    assert order == [r["attrs"]["data-id"] for r in home(site_dir).rows]
+
+
+def test_no_javascript(site_dir):
+    for page_path in all_pages(site_dir):
+        page = parse_file(page_path)
+        assert not page.find("script"), f"{page_path.name} has a <script>"
+        for _, attrs in page.tags:
+            assert not any(k.startswith("on") for k in attrs), f"{page_path.name} has {attrs}"
+
+
+def test_kind_labels(site_dir, entries):
+    rows = {r["attrs"]["data-id"]: r for r in home(site_dir).rows}
+    label = {"stops_working": "Stops working", "support_ends": "Support ends"}
+    for e in entries:
+        assert label[e["kind"]] in rows[e["id"]]["text"]
+        page = parse_file(site_dir / "deadlines" / e["id"] / "index.html")
+        assert label[e["kind"]] in page.text
+
+
+def test_source_rules(site_dir, site):
+    for page_path in all_pages(site_dir):
+        for href in parse_file(page_path).attr_values("href"):
+            if href.startswith("https://"):
+                assert build.url_problem(href, site) is None, f"{page_path.name}: {href}"
+
+
+def test_fixed_text_on_every_page(site_dir, site):
+    for page_path in all_pages(site_dir):
+        text = parse_file(page_path).text
+        for key in ("disclaimer", "about"):
+            assert site[key] in text, f"{page_path.name} lacks {key}"
+        assert "Spotted a wrong date or a broken link? Email" in text
+        assert "Page last built on" in text
+        assert site["tagline"] in text
+        assert "Data: deadlines.json" in text
+
+
+def test_ask_it_line_on_entry_pages(site_dir, entries, site):
+    for e in entries:
+        text = parse_file(site_dir / "deadlines" / e["id"] / "index.html").text
+        assert site["ask_it_line"] in text
+
+
+def test_email_is_not_plain_text_in_source(site_dir, site):
+    raw = (site_dir / "index.html").read_text(encoding="utf-8")
+    assert site["email"] not in raw
+    assert "&#103;&#114;&#111;&#117;&#110;&#100;" in raw
+
+
+def test_404_and_assets(site_dir):
+    page = parse_file(site_dir / "404.html")
+    assert "That page isn't here." in page.text
+    assert "/" in page.attr_values("href")
+    assert (site_dir / "style.css").is_file()
+    assert (site_dir / "schema" / "entry.schema.json").is_file()
+
+
+def test_pages_are_small(site_dir):
+    css = (site_dir / "style.css").stat().st_size
+    for page_path in all_pages(site_dir):
+        assert page_path.stat().st_size + css < 30 * 1024, page_path
+
+
+def test_tone_rules(site_dir):
+    banned = ["you must", "you will be fine", "this fixes", "to avoid problems", "act now",
+              "urgent", "!"]
+    for page_path in all_pages(site_dir):
+        text = parse_file(page_path).text.lower()
+        for b in banned:
+            assert b not in text, f"{page_path.name}: contains {b!r}"
+
+
+def test_build_fails_on_bad_entry_without_writing(tmp_path, today):
+    import shutil
+    work = tmp_path / "proj"
+    shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns("dist", "__pycache__", ".pytest_cache", ".git"))
+    bad = work / "entries" / "bad-one.json"
+    bad.write_text("{}", encoding="utf-8")
+    out = tmp_path / "out"
+    with pytest.raises(build.BuildError) as exc:
+        build.build_site(work, out, today)
+    assert any(line.startswith("entries/bad-one.json: ") for line in exc.value.errors)
+    assert not out.exists()
+
+
+def test_missing_source_mark_appears_when_a_source_is_null(sourceless):
+    out, entry_id = sourceless
+    page = parse_file(out / "deadlines" / entry_id / "index.html")
+    assert page.find("p", **{"class": "missing", "data-missing": "source"})
+    assert "Source link not yet added." in page.text
+    row = {r["attrs"]["data-id"]: r for r in home(out).rows}[entry_id]
+    assert row["missing"] and "Source not yet added" in row["text"]
+    others = [r for r in home(out).rows if r["attrs"]["data-id"] != entry_id]
+    assert not any(r["missing"] for r in others)
+
+
+def test_each_quote_is_shown_once(site_dir, entries):
+    for e in entries:
+        raw = (site_dir / "deadlines" / e["id"] / "index.html").read_text(encoding="utf-8")
+        assert raw.count("<blockquote>") == len({(ev["quote"], ev["url"]) for ev in e["evidence"]})
+
+
+def test_build_refuses_to_delete_the_project(today):
+    with pytest.raises(build.BuildError, match="refusing to delete"):
+        build.build_site(ROOT, ROOT, today)
+    assert (ROOT / "entries").is_dir()
+
+
+def test_cloudflare_config_is_static_only():
+    """wrangler.jsonc serves dist/ with our 404 page and runs no Worker code."""
+    import re as _re
+    text = (ROOT / "wrangler.jsonc").read_text(encoding="utf-8")
+    cfg = json.loads(_re.sub(r"^\s*//.*$", "", text, flags=_re.M))
+    assert "main" not in cfg, "a Worker script would make requests billable"
+    assert cfg["assets"]["directory"].rstrip("/") in ("./dist", "dist")
+    assert cfg["assets"]["not_found_handling"] == "404-page"
+    for banned in ("functions", "_worker.js", "_routes.json"):
+        assert not (ROOT / banned).exists(), banned

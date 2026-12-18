@@ -1,0 +1,32 @@
+{
+  "name": "Grounded Continuity",
+  "tagline": "Upcoming vendor changes that can break things or end support in small offices. Facts only, each linked to the vendor's notice.",
+  "home_intro": "A list of dates when a vendor is retiring or changing something that small offices commonly rely on. Each entry links to the vendor's own notice.",
+  "email": "groundedcontinuity@protonmail.com",
+  "disclaimer": "Information only, not advice. Compiled from vendors' public notices; the vendor's notice is the authority. Dates can change, so check the linked notice before acting.",
+  "about": "Grounded Continuity is a free list compiled from vendors' public notices. No ads, no tracking. The data and its full history are public.",
+  "corrections": "Spotted a wrong date or a broken link? Email {email}",
+  "ask_it_line": "If someone manages your computers or email, ask them whether this applies to your office.",
+  "vendor_domains": [
+    "microsoft.com",
+    "learn.microsoft.com",
+    "techcommunity.microsoft.com",
+    "support.google.com",
+    "workspaceupdates.googleblog.com",
+    "blog.google",
+    "workspace.google.com"
+  ],
+  "excluded_url_patterns": [
+    "^learn\\.microsoft\\.com/([^/]+/)?answers/",
+    "^answers\\.microsoft\\.com",
+    "^techcommunity\\.microsoft\\.com/discussions/",
+    "^support\\.google\\.com/[^/]+/thread/",
+    "^support\\.google\\.com/[^/]+/community"
+  ],
+  "zone_labels": {
+    "America/Los_Angeles": "Pacific time",
+    "America/Denver": "Mountain time",
+    "America/Chicago": "Central time",
+    "America/New_York": "Eastern time"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "id": "entra-id-sms-voice-sign-in-retired",
+  "title": "Microsoft Entra ID: Microsoft-provided SMS and voice authentication retired",
+  "kind": "stops_working",
+  "vendor": "Microsoft",
+  "product": "Microsoft Entra ID",
+  "date": "2027-02-01",
+  "date_precision": "day",
+  "date_as_stated": null,
+  "date_note": null,
+  "time": null,
+  "time_zone": null,
+  "other_dates": [
+    {
+      "date": "2027-07-01",
+      "date_precision": "day",
+      "applies_to": "Global Administrators and external users"
+    }
+  ],
+  "what_breaks": "Microsoft stops providing SMS and voice authentication for Microsoft Entra ID sign-in. This covers SMS and voice as a second sign-in step (MFA) and SMS as the first sign-in step. Microsoft says affected users are blocked from completing sign-in until they register a passkey.",
+  "who_is_affected": "From February 1, 2027, all users except Global Administrators and external users. Internal guest users follow the February 1 date. Global Administrators and external users follow July 1, 2027.",
+  "what_to_do": "Microsoft's notice says to make sure affected users are on a phishing-resistant method (passkeys, Windows Hello or FIDO2) before February 1, 2027. It also says organizations that still require SMS or voice can keep that option through telephony providers.",
+  "source_url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+  "source_title": "FAQ for Microsoft-provided SMS and voice retirement - Microsoft Entra ID | Microsoft Learn",
+  "source_last_updated": null,
+  "last_checked": "2026-12-17",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "Beginning February 1, 2027, the retirement applies to all users except Global Administrators and external users.",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "Global Administrators and external users follow a later retirement date of July 1, 2027.",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "users in scope of the February 1 retirement can no longer use SMS or voice for MFA",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Microsoft-provided SMS and voice authentication will be retired",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Warning: Microsoft-provided SMS and voice authentication is retiring February 1, 2027. This retirement includes SMS first-factor sign-in.",
+      "url": "https://learn.microsoft.com/en-us/entra/identity/authentication/howto-authentication-sms-signin",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "The user is blocked from completing sign-in until they register a passkey.",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "all users except Global Administrators and external users. Internal guest users aren't included in that July 1 group and still follow the February 1, 2027 retirement date.",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "Global Administrators and external users",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Make sure users in scope for the February 1 retirement are on a phishing-resistant method (passkeys, Windows Hello, or FIDO2) before this date",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Organizations that still require SMS or voice will continue to have that option through telephony providers",
+      "url": "https://learn.microsoft.com/entra/identity/authentication/concept-sms-voice-retirement-faq",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": []
+}

@@ -1,0 +1,118 @@
+{
+  "id": "windows-server-2016-extended-support-end",
+  "title": "Windows Server 2016: extended support ends",
+  "kind": "support_ends",
+  "vendor": "Microsoft",
+  "product": "Windows Server 2016",
+  "date": "2027-01-12",
+  "date_precision": "day",
+  "date_as_stated": null,
+  "date_note": "Microsoft's pages give two dates: January 12, 2027 on its \"Ending Support in 2027\" page, and January 13, 2027 on the Windows Server 2016 lifecycle page, which shows dates in Pacific time. We list the earlier one.",
+  "time": null,
+  "time_zone": null,
+  "other_dates": [
+    {
+      "date": "2030-01-08",
+      "date_precision": "day",
+      "applies_to": "End of the last paid Extended Security Updates (ESU) year (Standard and Datacenter editions)"
+    }
+  ],
+  "what_breaks": "Microsoft's support for Windows Server 2016 ends. After that, it gets no more technical assistance, software updates or security fixes from Microsoft. Microsoft says the January 2027 security update is the last one.",
+  "who_is_affected": "All editions of Windows Server 2016: Datacenter, Essentials, MultiPoint Premium and Standard.",
+  "what_to_do": "Microsoft's notice says to plan to upgrade to Windows Server 2025. Microsoft also offers paid Extended Security Updates (ESU) for the Standard and Datacenter editions.",
+  "source_url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
+  "source_title": "Windows Server 2016 - Microsoft Lifecycle | Microsoft Learn",
+  "source_last_updated": null,
+  "last_checked": "2026-12-17",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "Windows Server 2016 | Oct 15, 2016 | Jan 12, 2022 | Jan 13, 2027",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "date",
+      "quote": "Windows Server 2016 | January 12, 2027",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2027",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "date",
+      "quote": "Support dates are shown in the Pacific Time Zone (PT) - Redmond, WA, USA.",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "ESU Year 1 | Jan 13, 2027 | Jan 11, 2028",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "ESU Year 2 | Jan 12, 2028 | Jan 9, 2029",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "ESU Year 3 | Jan 10, 2029 | Jan 8, 2030",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Once a Microsoft operating system (OS) reaches the end of support, customers will no longer receive technical assistance, software updates, or security fixes.",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/faq/windows",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "The January 2027 Windows security update will be the last update provided during extended support.",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/status-windows-10-1607-and-windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "all editions of Windows Server 2016: Datacenter, Essentials, MultiPoint Premium and Standard",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/status-windows-10-1607-and-windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "Extended Security Updates (ESU) are available for Windows Server 2016 Standard and Datacenter editions",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/status-windows-10-1607-and-windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "plan to upgrade to Windows Server 2025.",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/status-windows-10-1607-and-windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": []
+}
