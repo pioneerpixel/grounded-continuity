@@ -293,10 +293,12 @@ def shell(site: dict, today: date, title: str, description: str, body: str) -> s
 
 # ---------------------------------------------------------------- pages
 
-def home_row(e: dict, today: date) -> str:
+def home_row(e: dict, today: date, site: dict) -> str:
     out = [f'<li data-id="{esc(e["id"])}" data-sort-date="{parse_flexible(e["date"]).isoformat()}" '
            f'data-status="{status_of(e, today)}">']
     out.append(f'<p class="date">{esc(fmt_date(e["date"], with_note=True))}</p>')
+    if e["time"]:
+        out.append(f'<p class="time">{esc(fmt_time_line(e, site))}</p>')
     out.append(f'<h3><a href="/deadlines/{esc(e["id"])}/">{esc(e["title"])}</a></h3>')
     out.append(f'<p class="meta">{esc(e["vendor"])} &middot; {esc(e["product"])}</p>')
     labels = kind_label(e)
@@ -317,10 +319,11 @@ def render_home(site: dict, entries: list[dict], today: date) -> str:
     def section(heading: str, sid: str, items: list[dict]) -> str:
         if not items:
             return f'<section>\n<h2>{heading}</h2>\n<p class="none">None right now.</p>\n</section>'
-        rows = "\n".join(home_row(e, today) for e in items)
+        rows = "\n".join(home_row(e, today, site) for e in items)
         return f'<section>\n<h2>{heading}</h2>\n<ol class="deadlines" id="{sid}">\n{rows}\n</ol>\n</section>'
 
-    body = (f'<p class="intro">{esc(site["home_intro"])}</p>\n'
+    body = (f'<h1>{esc(site["home_heading"])}</h1>\n'
+            f'<p class="intro">{esc(site["home_intro"])}</p>\n'
             + section("Upcoming", "upcoming", up) + "\n"
             + section("Already passed", "passed", gone))
     return shell(site, today, site["name"], site["tagline"], body)
