@@ -4,12 +4,12 @@
   "kind": "support_ends",
   "vendor": "Microsoft",
   "product": "Windows Server 2016",
-  "date": "2027-01-12",
+  "date": "2027-01-13",
   "date_precision": "day",
   "date_as_stated": null,
-  "date_note": "Microsoft's pages give two dates: January 12, 2027 on its \"Ending Support in 2027\" page, and January 13, 2027 on the Windows Server 2016 lifecycle page, which shows dates in Pacific time. We list the earlier one.",
-  "time": null,
-  "time_zone": null,
+  "date_note": "Microsoft's pages give two dates: January 12, 2027 on its \"Ending Support in 2027\" page, and January 13, 2027 on the Windows Server 2016 lifecycle page, which also gives the time and says its dates are shown in Pacific time. We list the lifecycle page's date and time.",
+  "time": "06:59:59",
+  "time_zone": "America/Los_Angeles",
   "other_dates": [
     {
       "date": "2030-01-08",
@@ -44,6 +44,14 @@
     {
       "field": "date",
       "quote": "Support dates are shown in the Pacific Time Zone (PT) - Redmond, WA, USA.",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "time",
+      "quote": "| Windows Server 2016 | 10/15/2016 8:00:00 AM | 1/12/2022 6:59:59 AM | 1/13/2027 6:59:59 AM |",
       "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",

@@ -80,7 +80,7 @@ def test_entries_are_in_the_right_section(tmp_path, entries, on):
 
 def test_both_sections_are_exercised(tmp_path):
     out = tmp_path / "dist"
-    build.build_site(ROOT, out, date(2027, 1, 13))
+    build.build_site(ROOT, out, date(2027, 1, 14))
     sections = {r["section"] for r in home(out).rows}
     assert sections == {"upcoming", "passed"}
     page = parse_file(out / "deadlines" / "windows-server-2016-extended-support-end" / "index.html")
@@ -251,3 +251,25 @@ def test_cloudflare_config_is_static_only():
     assert cfg["assets"]["not_found_handling"] == "404-page"
     for banned in ("functions", "_worker.js", "_routes.json"):
         assert not (ROOT / banned).exists(), banned
+
+
+def test_one_h1_per_page_and_heading_order(site_dir):
+    import re
+    for p in all_pages(site_dir):
+        html = p.read_text(encoding="utf-8")
+        levels = [int(m) for m in re.findall(r"<h([1-6])[ >]", html)]
+        assert levels.count(1) == 1, f"{p.name}: expected exactly one h1"
+        assert levels[0] == 1
+        for a, b in zip(levels, levels[1:]):
+            assert b <= a + 1, f"{p}: heading jumps from h{a} to h{b}"
+
+
+def test_time_and_zone_shown_where_entry_has_them(site_dir, entries):
+    row_html = (site_dir / "index.html").read_text(encoding="utf-8")
+    for e in entries:
+        page = (site_dir / "deadlines" / e["id"] / "index.html").read_text(encoding="utf-8")
+        if e["time"]:
+            assert "Pacific time" in page and "6:59:59 AM" in page
+            assert "6:59:59 AM Pacific time" in row_html
+        else:
+            assert " AM " not in page.split("</h1>")[1].split("</p>")[1]
