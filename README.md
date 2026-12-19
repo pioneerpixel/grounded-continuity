@@ -30,20 +30,21 @@ Missing sources and unevidenced fields show up as warnings, not failures.
 
 Use the `add-deadline` project skill (`.claude/skills/add-deadline/`). It refuses an entry without a vendor source URL, rebuilds, and opens a pull request.
 
-## Deploy (Cloudflare Workers static assets, no Worker code)
+## Deploy (Cloudflare Pages, static files only)
 
-Live at https://grounded-continuity.oglinuk.workers.dev. Cloudflare Workers Builds is connected to `main`:
-- Build command: `pip install -r requirements.txt && python build.py`
-- Deploy command: `npx wrangler deploy` (the default). It reads `wrangler.jsonc`, which serves `dist/` and uses `404.html` for unknown paths.
-- Preview builds for other branches: off. Pull requests are tested by GitHub Actions instead.
+Live at https://groundedcontinuity.pages.dev (the domain in the schema's `$id`). The Cloudflare Pages project `groundedcontinuity` is connected to `main`:
+- Build command: `python build.py`. Pages installs `requirements.txt` first.
+- Build output directory: `dist`. Pages serves `dist/404.html` for unknown paths.
+- Environment variable `PYTHON_VERSION=3.13`.
+- Preview builds for other branches: off. GitHub Actions tests pull requests instead.
 
-Python 3.13 is read from `.python-version`. Don't add a `main` script to `wrangler.jsonc`, or `functions/`, `_worker.js` or `_routes.json`: requests to static assets are free and unlimited, but requests that run Worker code are billed. Free plan: 3,000 build minutes a month. Docs: [static assets](https://developers.cloudflare.com/workers/static-assets/), [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/), [deploy hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/). Backup host: Netlify, with the same build command and `dist` as the publish directory.
+Don't add `functions/`, `_worker.js`, `_routes.json` or a Wrangler config. Requests to static files are free and unlimited, but requests that run Functions are billed. Free plan: 500 builds a month. Docs: [Pages build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/), [deploy hooks](https://developers.cloudflare.com/pages/configuration/deploy-hooks/). Backup host: Netlify, with the same build command and `dist` as the publish directory.
 
 ## One-time GitHub steps (after the repository exists)
 
 1. **Ruleset on `main`:** require a pull request and both checks (`test`, `links`) to pass; block direct and force pushes.
 2. **Auto-merge:** enable "Allow auto-merge" in the repository settings.
-3. **Secret `CF_DEPLOY_HOOK`:** create a deploy hook named `nightly` on `main` in the Worker's settings (Settings, Builds, Deploy Hooks), then store its URL as an Actions secret with that name.
+3. **Secret `CF_DEPLOY_HOOK`:** create a deploy hook named `nightly` on `main` in the Pages project's settings (Settings, Builds, Deploy hooks), then store its URL as an Actions secret with that name.
 
 ## If the nightly rebuild stops
 
