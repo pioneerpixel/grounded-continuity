@@ -241,16 +241,12 @@ def test_build_refuses_to_delete_the_project(today):
     assert (ROOT / "entries").is_dir()
 
 
-def test_cloudflare_config_is_static_only():
-    """wrangler.jsonc serves dist/ with our 404 page and runs no Worker code."""
-    import re as _re
-    text = (ROOT / "wrangler.jsonc").read_text(encoding="utf-8")
-    cfg = json.loads(_re.sub(r"^\s*//.*$", "", text, flags=_re.M))
-    assert "main" not in cfg, "a Worker script would make requests billable"
-    assert cfg["assets"]["directory"].rstrip("/") in ("./dist", "dist")
-    assert cfg["assets"]["not_found_handling"] == "404-page"
-    for banned in ("functions", "_worker.js", "_routes.json"):
-        assert not (ROOT / banned).exists(), banned
+def test_cloudflare_pages_output_is_static_only(site_dir):
+    """Pages serves dist/ as plain files: a top-level 404.html and no Pages Functions."""
+    assert (site_dir / "404.html").is_file()
+    for banned in ("functions", "_worker.js", "_routes.json", "wrangler.jsonc", "wrangler.toml"):
+        assert not (ROOT / banned).exists(), f"{banned}: Pages would run Worker code or use this file"
+        assert not (site_dir / banned).exists(), f"dist/{banned}"
 
 
 def test_one_h1_per_page_and_heading_order(site_dir):
