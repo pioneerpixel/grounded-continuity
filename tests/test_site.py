@@ -12,7 +12,19 @@ import build
 from conftest import ROOT
 from htmlutil import parse_file
 
-HOME_DATES = [date(2026, 12, 17), date(2027, 1, 1), date(2027, 1, 13),
+
+def latest_check() -> date:
+    """The latest last_checked/retrieved_on in the data: the earliest date a build may run on."""
+    days = []
+    for path in (ROOT / "entries").glob("*.json"):
+        e = json.loads(path.read_text(encoding="utf-8"))
+        days += [e["last_checked"]] if e["last_checked"] else []
+        days += [ev["retrieved_on"] for ev in e["evidence"]]
+    return max(date.fromisoformat(d) for d in days)
+
+
+FIRST_DAY = latest_check()
+HOME_DATES = [FIRST_DAY, date(2027, 1, 1), date(2027, 1, 13),
               date(2027, 2, 2), date(2027, 10, 14)]
 
 
@@ -89,7 +101,7 @@ def test_both_sections_are_exercised(tmp_path):
 
 def test_empty_section_says_none(tmp_path):
     out = tmp_path / "dist"
-    build.build_site(ROOT, out, date(2026, 12, 17))
+    build.build_site(ROOT, out, FIRST_DAY)
     assert "None right now." in home(out).text  # Already passed is empty on this date
 
 

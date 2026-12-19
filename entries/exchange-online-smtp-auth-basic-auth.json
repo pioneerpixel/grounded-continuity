@@ -4,23 +4,85 @@
   "kind": "stops_working",
   "vendor": "Microsoft",
   "product": "Exchange Online",
-  "date": "2026-12",
+  "date": "2027-01",
   "date_precision": "month",
-  "date_as_stated": "End of December 2026",
-  "date_note": null,
+  "date_as_stated": "toward the end of January 2027",
+  "date_note": "Microsoft says this will be a slow, gradual rollout that begins toward the end of January 2027, not a change applied to all tenants at once. Microsoft gives no final removal date.",
   "time": null,
   "time_zone": null,
-  "other_dates": [],
-  "what_breaks": "Basic authentication for SMTP AUTH is turned off by default for existing tenants. Microsoft says administrators will still be able to enable it if needed.",
+  "other_dates": [
+    {
+      "date": "2027-03-31",
+      "date_precision": "day",
+      "applies_to": "the end of the exemption that lets up to 50 mailboxes keep using basic authentication"
+    }
+  ],
+  "what_breaks": "Basic authentication for SMTP AUTH is turned off by default, in a slow, gradual rollout. Microsoft offers a self-service option to exempt up to 50 mailboxes, which can keep using basic authentication until March 31, 2027. Microsoft's earlier timeline said administrators would still be able to enable it if needed.",
   "who_is_affected": "Mailboxes hosted in Exchange Online that send email using SMTP AUTH. Microsoft says SMTP AUTH is used by POP3 and IMAP4 email clients, and by applications, reporting servers and multifunction devices that send email.",
   "what_to_do": "Microsoft's guide for devices and applications that send email recommends modern authentication (OAuth). As alternatives to basic authentication, it lists High Volume Email for Microsoft 365 for email sent only to people inside the organization, and Azure Communication Services Email for email sent to people inside and outside it.",
-  "source_url": "https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835",
-  "source_title": "Updated Exchange Online SMTP AUTH Basic Authentication Deprecation Timeline",
-  "source_last_updated": "2026-01-29",
-  "last_checked": "2026-12-17",
+  "source_url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
+  "source_title": "Reminder: SMTP AUTH Basic Authentication Will Be Disabled by Default Soon",
+  "source_last_updated": "2026-12-16",
+  "last_checked": "2026-12-18",
   "evidence": [
     {
       "field": "date",
+      "quote": "The change will begin rolling out toward the end of January 2027.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-18",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "date",
+      "quote": "This will be a slow, gradual rollout rather than a change applied to all tenants and traffic at once.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-18",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "exempt up to 50 mailboxes to continue using basic authentication until March 31, 2027.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-18",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "You can request exemptions for up to 50 mailboxes in total.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-18",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "This will be a slow, gradual rollout rather than a change applied to all tenants and traffic at once.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-18",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "exempt up to 50 mailboxes to continue using basic authentication until March 31, 2027.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-18",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "changes",
+      "quote": "The change will begin rolling out toward the end of January 2027.",
+      "url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-18",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "changes",
       "quote": "End of December 2026: SMTP AUTH Basic Authentication will be disabled by default for existing tenants. Administrators will still be able to enable it if needed.",
       "url": "https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835",
       "page_last_updated": "2026-01-29",
@@ -84,5 +146,11 @@
       "status": "CONFIRMED"
     }
   ],
-  "changes": []
+  "changes": [
+    {
+      "changed_on": "2026-12-16",
+      "summary": "Microsoft moved the start of the change from the end of December 2026 to a slow, gradual rollout that begins toward the end of January 2027. It also added a self-service exemption for up to 50 mailboxes until March 31, 2027.",
+      "source_url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078"
+    }
+  ]
 }
