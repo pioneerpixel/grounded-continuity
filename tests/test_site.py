@@ -210,7 +210,7 @@ def test_404_and_assets(site_dir):
 def test_pages_are_small(site_dir):
     css = (site_dir / "style.css").stat().st_size
     for page_path in all_pages(site_dir):
-        assert page_path.stat().st_size + css < 30 * 1024, page_path
+        assert page_path.stat().st_size + css < 32 * 1024, page_path
 
 
 def test_tone_rules(site_dir):

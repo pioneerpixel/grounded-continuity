@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Make a tagged link to a page of the site, for posting by hand.
+
+Usage: python tools/utm.py /deadlines/<id>/ --source reddit-msp --medium social --campaign ews-2027-01
+"""
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import build  # noqa: E402
+
+MEDIUMS = ["social", "email", "referral", "calendar", "feed", "print"]
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="Make a tagged link to a page of the site.")
+    ap.add_argument("path", help="a page of the site, such as /deadlines/<id>/")
+    ap.add_argument("--source", required=True, help="where the link sits")
+    ap.add_argument("--medium", required=True, choices=MEDIUMS)
+    ap.add_argument("--campaign", required=True, help="why it was posted")
+    args = ap.parse_args(argv)
+
+    entries, errors = build.load_all(ROOT, build.today_pacific())
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    pages = build.page_paths(entries)
+    if args.path not in pages:
+        print(f"{args.path!r} is not a page the build makes. Pages:\n  " + "\n  ".join(pages), file=sys.stderr)
+        return 1
+    try:
+        print(build.tagged_url(build.load_site(ROOT), args.path, args.source, args.medium, args.campaign))
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

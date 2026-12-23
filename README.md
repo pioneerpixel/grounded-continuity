@@ -23,6 +23,33 @@ Each part of an entry page links to the vendor's page at the exact words behind 
 
 `site.json` holds `base_url` (every absolute URL is built from it), `repo_url`, the home page's title and description, `verification` codes for Google Search Console and Bing Webmaster Tools, and `data_license_url` (`null` until a licence is chosen). An entry's optional `search_title` and `summary` make its page title and description; its date is added by the build. A summary names the everyday thing affected, such as a scanner, when a vendor quote supports it. Link previews use `og.png`, with its size and alt text in the page head. The build also writes `sitemap.xml`, `robots.txt` and `_redirects`, and copies the icons and `og.png` from `static/`. Cloudflare Web Analytics is on for the Pages project and counts page views without cookies.
 
+## Calendar, feed and shared links
+
+- `/deadlines/<id>/deadline.ics` has one entry's dates, with a reminder 14 days before each one that is still that far off. `/deadlines.ics` has every date, without reminders, for subscribing. A month with no exact day goes on the 1st, and the event title says so.
+- `/feed.xml` is an Atom feed, newest changes first.
+- Entry pages have "Add to calendar" and a ready-made email to send on. The corrections link opens an email that names the page.
+
+### Tagged links
+
+A link into the site from elsewhere is built by `tagged_url` in `build.py`, and carries its source twice: in the path, which Cloudflare Web Analytics records, and in UTM values, which other tools can read. `_redirects` serves `/via/<source>/...` as the real page, and the page's canonical address stays untagged. The path must end in `/`, or Pages redirects and the tag is lost.
+
+| Link sits in | source | medium | campaign |
+|---|---|---|---|
+| Single calendar file | `calendar-add` | `calendar` | `site-links` |
+| Subscribed calendar | `calendar-feed` | `calendar` | `site-links` |
+| Atom feed | `atom-feed` | `feed` | `site-links` |
+| Shared email | `share-email` | `email` | `site-links` |
+
+Internal links, canonicals, the sitemap, structured data, `deadlines.json` and vendor links are never tagged.
+
+For a link you post by hand:
+
+```
+python tools/utm.py /deadlines/<id>/ --source reddit-msp --medium social --campaign ews-2027-01
+```
+
+The source is where the link sits and the campaign is why it was posted. Cloudflare shows only the source, so two posts that need separate counts need separate sources. In Git Bash, put `MSYS_NO_PATHCONV=1` first, or the path is turned into a Windows one.
+
 ## Data format
 
 Each entry is one file, `entries/<id>.json`, defined by the JSON Schema in `schema/entry.schema.json`. The `id` is also the entry's permanent URL, `/deadlines/<id>/`. Every fact field is backed by a verbatim vendor quote in `evidence`, with its URL and the date we read it. The full data set is published at `/deadlines.json`, and the schema at `/schema/entry.schema.json`.
