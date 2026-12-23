@@ -6,12 +6,12 @@
   "kind": "support_ends",
   "vendor": "Microsoft",
   "product": "Windows Server 2016",
-  "date": "2027-01-13",
+  "date": "2027-01-12",
   "date_precision": "day",
   "date_as_stated": null,
-  "date_note": "Microsoft's pages give two dates: January 12, 2027 on its \"Ending Support in 2027\" page, and January 13, 2027 on the Windows Server 2016 lifecycle page, which also gives the time and says its dates are shown in Pacific time. We list the lifecycle page's date and time.",
-  "time": "06:59:59",
-  "time_zone": "America/Los_Angeles",
+  "date_note": "Microsoft gives two dates: January 12, 2027 on its \"Ending Support in 2027\" page, and January 13, 2027 on the Windows Server 2016 lifecycle page and in its Windows message center. We list the earlier one.",
+  "time": null,
+  "time_zone": null,
   "other_dates": [
     {
       "date": "2030-01-08",
@@ -29,15 +29,6 @@
   "evidence": [
     {
       "field": "date",
-      "quote": "Windows Server 2016 | Oct 15, 2016 | Jan 12, 2022 | Jan 13, 2027",
-      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
-      "page_last_updated": null,
-      "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED",
-      "archive_url": "https://web.archive.org/web/20261218123740/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016"
-    },
-    {
-      "field": "date",
       "quote": "Windows Server 2016 | January 12, 2027",
       "url": "https://learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2027",
       "page_last_updated": null,
@@ -47,7 +38,7 @@
     },
     {
       "field": "date",
-      "quote": "Support dates are shown in the Pacific Time Zone (PT) - Redmond, WA, USA.",
+      "quote": "Windows Server 2016 | Oct 15, 2016 | Jan 12, 2022 | Jan 13, 2027",
       "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
@@ -55,13 +46,13 @@
       "archive_url": "https://web.archive.org/web/20261218123740/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016"
     },
     {
-      "field": "time",
-      "quote": "| Windows Server 2016 | 10/15/2016 8:00:00 AM | 1/12/2022 6:59:59 AM | 1/13/2027 6:59:59 AM |",
-      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
+      "field": "date",
+      "quote": "On January 13, 2027, all editions of Windows Server 2016 will reach the end of extended support.",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/windows-message-center",
       "page_last_updated": null,
-      "retrieved_on": "2026-12-17",
+      "retrieved_on": "2026-12-23",
       "status": "CONFIRMED",
-      "archive_url": "https://web.archive.org/web/20261218123740/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016"
+      "archive_url": "https://web.archive.org/web/20261217232940/https://learn.microsoft.com/en-us/windows/release-health/windows-message-center"
     },
     {
       "field": "other_dates",

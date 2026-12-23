@@ -120,6 +120,7 @@ def without(e, field):
     (lambda e: e.update(date="2027-01-31", date_precision="day"), "date 2027-01-31 is not written in any"),
     (lambda e: e["evidence"][0].update(quote="On January 31, 2027, we're ending support"), "date 2027-01 is not"),
     (lambda e: e.update(date_as_stated="early January 2027"), "date_as_stated"),
+    (lambda e: e.update(what_to_do="Use a desktop mail app."), "what_to_do doesn't name Google"),
     (lambda e: e.update(summary="Support goes on until March 2027."), "summary mentions 2027-03"),
     (lambda e: e.update(what_breaks="It stops on January 15, 2027."), "what_breaks mentions 2027-01-15"),
     (lambda e: e.update(other_dates=[{"date": "2027-06-01", "date_precision": "day", "applies_to": "x"}]),
@@ -130,13 +131,40 @@ def test_facts_and_dates_need_a_quote_that_gives_them(good, mutate, expect):
     assert any(expect in p for p in problems(good)), problems(good)
 
 
-def test_other_dates_and_times_need_a_quote_that_gives_them():
-    name = "windows-server-2016-extended-support-end.json"
-    e = raw_entries()[name]
-    e.update(time="23:59:59")
-    e["other_dates"][0]["date"] = "2031-01-08"
-    found = "\n".join(problems(e, name))
-    assert "time 23:59:59 is not written" in found and "other_dates: 2031-01-08 is not written" in found
+@pytest.fixture
+def server():
+    return raw_entries()["windows-server-2016-extended-support-end.json"]
+
+
+def server_problems(e):
+    return "\n".join(problems(e, "windows-server-2016-extended-support-end.json"))
+
+
+def test_other_dates_need_a_quote_that_gives_them(server):
+    server["other_dates"][0]["date"] = "2031-01-08"
+    assert "other_dates: 2031-01-08 is not written" in server_problems(server)
+
+
+def test_the_earliest_of_two_conflicting_dates_is_listed(server):
+    assert server["date"] == "2027-01-12" and not server_problems(server)
+    server["date"] = "2027-01-13"
+    assert "a date quote gives 2027-01-12, earlier than date 2027-01-13" in server_problems(server)
+    server["other_dates"].append({"date": "2027-01-12", "date_precision": "day", "applies_to": "x"})
+    assert not server_problems(server)  # two real dates, both listed
+
+
+@pytest.mark.parametrize("quote, zone, ok", [
+    ("It ends January 12, 2027, 6:59:59 AM PT", "America/Los_Angeles", True),
+    ("It ends January 12, 2027 at 06:59:59 UTC", "UTC", True),
+    ("| Windows Server 2016 | 1/13/2027 6:59:59 AM |", "America/Los_Angeles", False),  # names no zone
+    ("It ends January 12, 2027, 6:59:59 AM PT", "America/New_York", False),
+    ("It ends January 12, 2027, 7:59:59 AM PT", "America/Los_Angeles", False),
+    ("It ends January 12, 2027, 6:59:59 AM", "Europe/Berlin", False),
+])
+def test_a_time_needs_a_quote_with_its_time_zone(server, quote, zone, ok):
+    server.update(time="06:59:59", time_zone=zone)
+    server["evidence"].append({**server["evidence"][0], "field": "time", "quote": quote})
+    assert ("time zone included" not in server_problems(server)) is ok
 
 
 @pytest.mark.parametrize("text, found", [
