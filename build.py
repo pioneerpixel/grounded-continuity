@@ -136,6 +136,12 @@ _ISO_DAY = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _SLASHED = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 _CLOCK = re.compile(r"\b(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([ap])\.?m\b)?", re.I)
 
+# how a vendor's page names each zone a time may be listed in; add a zone here before using it
+ZONE_WORDS = {"America/Los_Angeles": r"\b(?:P[SD]?T|Pacific)\b", "America/Denver": r"\b(?:M[SD]?T|Mountain)\b",
+              "America/Chicago": r"\b(?:C[SD]?T|Central)\b", "America/New_York": r"\b(?:E[SD]?T|Eastern)\b",
+              "UTC": r"\b(?:UTC|GMT)\b"}
+CONFLICT_DAYS = 31  # two end dates this close are one deadline, given differently
+
 
 def dates_in(text: str) -> set[str]:
     """Every date written in the text: YYYY-MM-DD, or YYYY-MM where it gives no day.
@@ -189,8 +195,20 @@ def proof_problems(entry: dict) -> list[str]:
 
     if "date" in quotes and entry["date"] not in said(dates_in, "date"):
         errs.append(f"date {entry['date']} is not written in any CONFIRMED date quote")
-    if entry["time"] and "time" in quotes and entry["time"] not in said(times_in, "time"):
-        errs.append(f"time {entry['time']} is not written in any CONFIRMED time quote")
+    elif len(entry["date"]) == 10:
+        listed = parse_day(entry["date"])
+        others = {od["date"] for od in entry["other_dates"]}
+        errs += [f"a date quote gives {d}, earlier than date {entry['date']}: list the earliest, or put it in other_dates"
+                 for d in sorted(said(dates_in, "date") - others)
+                 if len(d) == 10 and 0 < (listed - parse_day(d)).days <= CONFLICT_DAYS]
+    if entry["time"] and "time" in quotes:
+        zone = ZONE_WORDS.get(entry["time_zone"], r"(?!)")
+        if not any(entry["time"] in times_in(q) and re.search(zone, q) for q in quotes["time"]):
+            errs.append(f"time {entry['time']} {entry['time_zone']} is not written, time zone included, "
+                        "in one CONFIRMED time quote")
+    names = [n.strip() for n in re.split(r"[()]", entry["vendor"]) if n.strip()]
+    if entry["what_to_do"] and not any(n in entry["what_to_do"] for n in names):
+        errs.append(f"what_to_do doesn't name {entry['vendor']}, so it reads as our own advice")
     if "other_dates" in quotes:
         known = said(dates_in, "date", "other_dates")
         errs += [f"other_dates: {od['date']} is not written in any CONFIRMED date or other_dates quote"

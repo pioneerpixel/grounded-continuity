@@ -5,11 +5,11 @@ description: Add a new vendor deadline entry to the Grounded Continuity site. Us
 
 # add-deadline
 
-The site's promise is that every fact is traceable to the vendor's own words. Scripts enforce the parts a script can judge, so don't work around a refusal: fix the entry, or tell the user it can't be added. If the owner's local planning notes exist in `private/`, they take precedence over the rules below, except that no note loosens a check.
+The site's promise is that every fact is traceable to the vendor's own words. Scripts enforce the parts a script can judge, so don't work around a refusal: fix the entry, or tell the user it can't be added. A rule that code can check belongs in `build.py` or `tools/check_quotes.py`, with a test. This file is for the steps, and for what takes judgement. If the owner's local planning notes exist in `private/`, they take precedence over the rules below, except that no note loosens a check.
 
 | Checked by | What |
 |---|---|
-| `build.py`, on every build | The data format, official vendor domains, real dates. Each stated fact has a CONFIRMED quote. The entry's date, time and other dates are written in those quotes, and our own sentences mention no other date. |
+| `build.py`, on every build | The data format, official vendor domains, real dates. Each stated fact has a CONFIRMED quote. The entry's date, time (with its time zone) and other dates are written in those quotes, and our own sentences mention no other date. Of two conflicting dates, the earlier is listed. "What to do" names the vendor. |
 | `tools/check_quotes.py`, when adding, on the pull request and every night | Each quote is on the page it cites, word for word. |
 | The user, before merging | Each quote supports the claim above it, and small offices would care. |
 
