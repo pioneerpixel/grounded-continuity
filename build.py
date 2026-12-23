@@ -16,7 +16,7 @@ import shutil
 import sys
 from datetime import date, datetime, time as dtime, timedelta, timezone
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from jsonschema import Draft202012Validator
@@ -150,6 +150,16 @@ def url_problem(url: str, site: dict) -> str | None:
     return None
 
 
+def archive_problem(archive_url: str, url: str) -> str | None:
+    """An archived copy must be of the quoted page itself (another locale of it is fine)."""
+    def page(u: str) -> tuple:
+        parts = urlsplit(u)
+        return parts.hostname, re.sub(r"^/[a-z]{2}-[a-z]{2}(?=/)", "", parts.path), parts.query
+
+    copied = archive_url.split("/", 5)[5]
+    return None if page(copied) == page(url) else f"{archive_url} is not a copy of {url}"
+
+
 def validate_entry(name: str, data, validator: Draft202012Validator, site: dict,
                    today: date) -> list[str]:
     """Return a list of problems for one entry (empty list = valid)."""
@@ -200,6 +210,10 @@ def validate_entry(name: str, data, validator: Draft202012Validator, site: dict,
         p = url_problem(ev["url"], site)
         if p:
             bad(f"evidence[{i}].url: {p}")
+        if "archive_url" in ev:
+            p = archive_problem(ev["archive_url"], ev["url"])
+            if p:
+                bad(f"evidence[{i}].archive_url: {p}")
 
     prev = None
     for i, ch in enumerate(data["changes"]):
@@ -251,9 +265,12 @@ def esc(s: str) -> str:
     return html.escape(s, quote=True)
 
 
-def paras(text: str) -> str:
-    chunks = [c.strip() for c in re.split(r"\n\s*\n", text) if c.strip()]
-    return "\n".join(f"<p>{esc(c)}</p>" for c in chunks)
+def points(text: str) -> str:
+    """One sentence per line, so a paragraph can be scanned."""
+    found = [s.strip() for s in re.split(r'(?<=[.])\s+|(?<=[.]")\s+', text) if s.strip()]
+    if len(found) == 1:
+        return f"<p>{esc(found[0])}</p>"
+    return '<ul class="points">' + "".join(f"<li>{esc(s)}</li>" for s in found) + "</ul>"
 
 
 def charrefs(s: str) -> str:
@@ -262,6 +279,32 @@ def charrefs(s: str) -> str:
 
 def host_of(url: str) -> str:
     return urlsplit(url).hostname or url
+
+
+def highlight_url(url: str, words: str) -> str:
+    """Link that opens a page at these exact words, highlighted (a browser "text fragment").
+
+    The browser reads the part after #:~:text= and never sends it to the vendor. If the
+    words are gone, the page opens at the top as usual.
+    """
+    def enc(s: str) -> str:
+        return quote(s, safe="").replace("-", "%2D")
+
+    text = " ".join(words.split("...")[0].split()).strip(" |")
+    text = re.sub(r"^\w+: ", "", text)  # a label such as "Warning:" is its own block on the page
+    cells = [c.strip() for c in text.split("|")]
+    parts = text.split()
+    if len(cells) > 1:
+        # a table row: match the dates that directly follow the row's first cell
+        target = f"{enc(cells[0])}-,{enc(cells[1])}"
+        if len(cells) > 2:
+            target += f",{enc(cells[-1])}"
+    elif len(parts) > 24 or (len(parts) > 8 and re.search(r"[:.\u2014] |\d [A-Z]", text)):
+        # one match can't cross paragraphs, so long or multi-part quotes go from first words to last
+        target = f"{enc(' '.join(parts[:4]))},{enc(' '.join(parts[-4:]))}"
+    else:
+        target = enc(text)
+    return f"{url}{'' if '#' in url else '#'}:~:text={target}"
 
 
 def first_sentence(text: str) -> str:
@@ -602,32 +645,52 @@ def key_facts(e: dict, today: date, site: dict) -> str:
     return '<dl class="key-facts">\n' + "\n".join(rows) + "\n</dl>"
 
 
-def vendor_words(e: dict) -> str:
-    """Quotes grouped by the page they came from, each page cited once."""
-    by_url: dict[str, list[dict]] = {}
+def site_label(url: str) -> str:
+    return host_of(url).removeprefix("www.")
+
+
+def proof(e: dict, *fields: str) -> str:
+    """The vendor's words behind one part of the page.
+
+    A link straight to the words on the vendor's page, then every quote, folded away.
+    """
+    by_url: dict[str, dict[str, dict]] = {}
     for ev in e["evidence"]:
-        by_url.setdefault(ev["url"], []).append(ev)
-    out = ["<h2>In the vendor's words</h2>"]
-    for url, items in by_url.items():
-        out.append('<div class="source-group">')
-        # one quote can back several fields; show it once
-        first: dict[str, dict] = {}
+        if ev["field"] in fields:
+            by_url.setdefault(ev["url"], {}).setdefault(ev["quote"], ev)
+    if not by_url:
+        return ""
+    first = next(iter(next(iter(by_url.values())).values()))
+    see = (f'<a href="{esc(highlight_url(first["url"], first["quote"]))}">'
+           f'See it on {esc(site_label(first["url"]))}</a>')
+    if "archive_url" in first:
+        see += f' <a class="copy" href="{esc(highlight_url(first["archive_url"], first["quote"]))}">Archived copy</a>'
+    out = [f'<p class="see">{see}</p>']
+    n = sum(map(len, by_url.values()))
+    out.append(f'<details><summary>{"Read the quote" if n == 1 else f"Read all {n} quotes"} here</summary>')
+    for url, quotes in by_url.items():
+        items = list(quotes.values())
         for ev in items:
-            first.setdefault(ev["quote"], ev)
-        for ev in first.values():
             reading = ('<p class="reading">(our reading, not a direct statement)</p>'
                        if ev["status"] == "INFERRED" else "")
-            out.append(f'<blockquote><p>{esc(ev["quote"])}</p></blockquote>{reading}')
-        label = e["source_title"] if (e["source_title"] and url == e["source_url"]) else host_of(url)
+            out.append(f'<blockquote><p><a href="{esc(highlight_url(url, ev["quote"]))}">'
+                       f'{esc(ev["quote"])}</a></p></blockquote>{reading}')
 
         def days(key: str) -> str:
             found = sorted({ev[key] for ev in items if ev[key]})
             return " and ".join(fmt_day(parse_day(d)) for d in found)
 
+        label = e["source_title"] if (e["source_title"] and url == e["source_url"]) else site_label(url)
         updated = days("page_last_updated")
-        when = f"page last updated {updated}, " if updated else ""
-        out.append(f'<p class="cite">From <a href="{esc(url)}">{esc(label)}</a>, {esc(when)}'
-                   f'retrieved {esc(days("retrieved_on"))}.</p>\n</div>')
+        cite = f'From {esc(label)}, {f"page last updated {updated}, " if updated else ""}read {days("retrieved_on")}.'
+        kept = next((ev for ev in items if "archive_url" in ev), None)
+        if kept:
+            stamp = kept["archive_url"].split("/")[4]
+            day = fmt_day(date(int(stamp[:4]), int(stamp[4:6]), int(stamp[6:8])))
+            cite += (f' <a href="{esc(highlight_url(kept["archive_url"], kept["quote"]))}">'
+                     f"Archived copy from {day}</a>")
+        out.append(f'<p class="cite">{cite}<span class="print-url">{esc(url)}</span></p>')
+    out.append("</details>")
     return "\n".join(out)
 
 
@@ -665,38 +728,38 @@ def render_entry(site: dict, e: dict, entries: list[dict], today: date) -> str:
     if e.get("summary"):
         parts.append(f'<p class="lead">{esc(e["summary"])}</p>')
     parts.append(key_facts(e, today, site))
-    if e["date_as_stated"]:
-        if e["source_url"]:
-            parts.append(f'<p>{esc(e["vendor"])} says: "{esc(e["date_as_stated"])}"</p>')
-        else:
-            parts.append(f'<p>Listed as "{esc(e["date_as_stated"])}" (not yet confirmed on a vendor page).</p>')
-    if e["date_note"]:
-        parts.append(f'<p class="date-note">{esc(e["date_note"])}</p>')
 
     # changes
-    for ch in e["changes"]:
-        link = (f'<a href="{esc(ch["source_url"])}">Vendor page ({esc(host_of(ch["source_url"]))})</a>'
+    for i, ch in enumerate(e["changes"]):
+        link = (f'<a href="{esc(ch["source_url"])}">Vendor page ({esc(site_label(ch["source_url"]))})</a>'
                 if ch["source_url"] else "(source link not yet added)")
+        words = proof(e, "changes") if i == len(e["changes"]) - 1 else ""
         parts.append('<div class="change">\n'
                      f'<p><strong>Changed on {esc(fmt_day(parse_day(ch["changed_on"])))}:</strong> {esc(ch["summary"])}</p>\n'
-                     f'<p>{link}</p>\n</div>')
+                     f'{words or f"<p>{link}</p>"}\n</div>')
 
-    # facts
-    parts.append("<h2>What changes</h2>\n" + paras(e["what_breaks"]))
-    parts.append("<h2>Who this affects</h2>")
-    if e["who_is_affected"]:
-        parts.append(paras(e["who_is_affected"]))
-    else:
-        parts.append('<p class="pending"><em>Not yet summarized. See the <a href="#source">vendor\'s notice</a>.</em></p>')
-    parts.append("<h2>What the vendor says to do</h2>")
-    if e["what_to_do"]:
-        parts.append(paras(e["what_to_do"]))
-    else:
-        parts.append('<p class="pending"><em>See the <a href="#source">vendor\'s notice</a> for the steps it recommends.</em></p>')
+    # facts, each with the vendor's words behind it
+    pending_who = ('<p class="pending"><em>Not yet summarized. See the '
+                   '<a href="#source">vendor\'s notice</a>.</em></p>')
+    pending_do = ('<p class="pending"><em>See the <a href="#source">vendor\'s notice</a> '
+                  'for the steps it recommends.</em></p>')
+    for heading, field, pending in (("What changes", "what_breaks", ""),
+                                    ("Who this affects", "who_is_affected", pending_who),
+                                    ("What the vendor says to do", "what_to_do", pending_do)):
+        parts.append(f"<h2>{heading}</h2>\n{points(e[field]) if e[field] else pending}\n{proof(e, field)}")
     parts.append(f'<p class="ask-it">{esc(site["ask_it_line"])}</p>')
 
-    if e["evidence"]:
-        parts.append(vendor_words(e))
+    dates = []
+    if e["date_as_stated"]:
+        if e["source_url"]:
+            dates.append(f'<p>{esc(e["vendor"])} says: "{esc(e["date_as_stated"])}"</p>')
+        else:
+            dates.append(f'<p>Listed as "{esc(e["date_as_stated"])}" (not yet confirmed on a vendor page).</p>')
+    if e["date_note"]:
+        dates.append(points(e["date_note"]))
+    dates.append(proof(e, "date", "time", "other_dates"))
+    if any(dates):
+        parts.append("<h2>Where the dates come from</h2>\n" + "\n".join(filter(None, dates)))
     parts.append(onward_links(e, entries, today))
 
     return shell(site, today, entry_title(site, e), entry_description(e), "\n".join(parts),

@@ -102,6 +102,18 @@ def test_navigation_targets_are_tall_enough(page, server, path):
         assert link.bounding_box()["height"] >= 44, link.inner_text()
 
 
+def test_quotes_are_folded_on_screen_and_printed(page, server):
+    page.goto(server[0] + ENTRY_URLS[0])
+    quote = page.locator("details blockquote").first
+    assert not quote.is_visible()
+    page.locator("summary").first.click()
+    assert quote.is_visible()
+    page.reload()
+    height = "document.querySelector('details blockquote').getBoundingClientRect().height"
+    page.emulate_media(media="print")
+    assert page.evaluate(height) > 0
+
+
 def test_missing_source_mark_is_visible(page, sourceless_server, sourceless):
     base, _ = sourceless_server
     entry_id = sourceless[1]

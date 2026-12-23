@@ -89,7 +89,8 @@
       "url": "https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835",
       "page_last_updated": "2026-01-29",
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20260904110100/https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835"
     },
     {
       "field": "what_breaks",
@@ -97,7 +98,8 @@
       "url": "https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835",
       "page_last_updated": "2026-01-29",
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20260904110100/https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835"
     },
     {
       "field": "who_is_affected",
@@ -113,7 +115,8 @@
       "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261201133511/https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission"
     },
     {
       "field": "what_to_do",
@@ -121,7 +124,8 @@
       "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261218025001/https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365"
     },
     {
       "field": "what_to_do",
@@ -129,7 +133,8 @@
       "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261218025001/https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365"
     },
     {
       "field": "what_to_do",
@@ -137,7 +142,8 @@
       "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261218025001/https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365"
     },
     {
       "field": "what_to_do",
@@ -145,7 +151,8 @@
       "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261218025001/https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365"
     }
   ],
   "changes": [

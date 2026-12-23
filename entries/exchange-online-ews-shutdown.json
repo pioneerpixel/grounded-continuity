@@ -33,7 +33,8 @@
       "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261211213546/https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online"
     },
     {
       "field": "date",
@@ -41,7 +42,8 @@
       "url": "https://learn.microsoft.com/en-us/office365/servicedescriptions/exchange-online-service-description/exchange-online-service-description",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261114234455/https://learn.microsoft.com/en-us/office365/servicedescriptions/exchange-online-service-description/exchange-online-service-description"
     },
     {
       "field": "date",
@@ -49,7 +51,8 @@
       "url": "https://learn.microsoft.com/en-us/troubleshoot/system-center/scsm/ews-deprecation",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261010124603/https://learn.microsoft.com/en-us/troubleshoot/system-center/scsm/ews-deprecation"
     },
     {
       "field": "date",
@@ -65,7 +68,8 @@
       "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261211213546/https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online"
     },
     {
       "field": "other_dates",
@@ -73,7 +77,8 @@
       "url": "https://learn.microsoft.com/en-us/troubleshoot/system-center/scsm/ews-deprecation",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261010124603/https://learn.microsoft.com/en-us/troubleshoot/system-center/scsm/ews-deprecation"
     },
     {
       "field": "what_breaks",
@@ -81,7 +86,8 @@
       "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261211213546/https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online"
     },
     {
       "field": "what_breaks",
@@ -105,7 +111,8 @@
       "url": "https://learn.microsoft.com/en-us/troubleshoot/system-center/scsm/ews-deprecation",
       "page_last_updated": null,
       "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261010124603/https://learn.microsoft.com/en-us/troubleshoot/system-center/scsm/ews-deprecation"
     },
     {
       "field": "who_is_affected",
