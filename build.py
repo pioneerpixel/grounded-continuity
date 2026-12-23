@@ -126,6 +126,94 @@ def ordered(entries: list[dict], today: date) -> tuple[list[dict], list[dict]]:
     return up, gone
 
 
+# ---------------------------------------------------------------- proof
+
+_MONTH = r"\b(" + "|".join(f"{m}|{m[:3]}" for m in MONTHS) + r"|Sept)\b\.?"
+_MONTH_DAY = re.compile(_MONTH + r"\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b", re.I)
+_DAY_MONTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?" + _MONTH + r",?\s+(\d{4})\b", re.I)
+_MONTH_ONLY = re.compile(_MONTH + r",?\s+(?:of\s+)?(\d{4})\b", re.I)
+_ISO_DAY = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_SLASHED = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
+_CLOCK = re.compile(r"\b(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*([ap])\.?m\b)?", re.I)
+
+
+def dates_in(text: str) -> set[str]:
+    """Every date written in the text: YYYY-MM-DD, or YYYY-MM where it gives no day.
+
+    A date such as 03/04/2027 can be read two ways, so it proves nothing and is left out.
+    """
+    def month(name: str) -> int:
+        return next(i for i, m in enumerate(MONTHS, 1) if m[:3].lower() == name[:3].lower())
+
+    found = {f"{m[3]}-{month(m[1]):02d}-{int(m[2]):02d}" for m in _MONTH_DAY.finditer(text)}
+    found |= {f"{m[3]}-{month(m[2]):02d}-{int(m[1]):02d}" for m in _DAY_MONTH.finditer(text)}
+    found |= {m[0] for m in _ISO_DAY.finditer(text)}
+    for m in _SLASHED.finditer(text):
+        a, b = int(m[1]), int(m[2])
+        if a == b or max(a, b) > 12:
+            mm, dd = (a, b) if a <= 12 else (b, a)
+            found.add(f"{m[3]}-{mm:02d}-{dd:02d}")
+    # "31 January 2027" also reads as "January 2027", which would hide that a day was given
+    rest = _DAY_MONTH.sub(" ", _MONTH_DAY.sub(" ", text))
+    return found | {f"{m[2]}-{month(m[1]):02d}" for m in _MONTH_ONLY.finditer(rest)}
+
+
+def times_in(text: str) -> set[str]:
+    """Every clock time written in the text, as HH:MM:SS."""
+    found = set()
+    for m in _CLOCK.finditer(text):
+        hour = int(m[1])
+        if m[4]:
+            hour = hour % 12 + (12 if m[4].lower() == "p" else 0)
+        found.add(f"{hour:02d}:{m[2]}:{m[3] or '00'}")
+    return found
+
+
+def proof_problems(entry: dict) -> list[str]:
+    """What the entry states without a confirmed vendor quote that says it.
+
+    Whether each quote is really on the vendor's page is checked by tools/check_quotes.py.
+    """
+    errs = []
+    quotes: dict[str, list[str]] = {}
+    for ev in entry["evidence"]:
+        if ev["status"] == "CONFIRMED":
+            quotes.setdefault(ev["field"], []).append(ev["quote"])
+
+    def said(find, *fields: str) -> set[str]:
+        return set().union(*(find(q) for f in fields for q in quotes.get(f, [])))
+
+    stated = ["date", "what_breaks"]
+    stated += [f for f in ("time", "other_dates", "who_is_affected", "what_to_do", "changes") if entry[f]]
+    errs += [f"{f} has no CONFIRMED quote in evidence" for f in stated if f not in quotes]
+
+    if "date" in quotes and entry["date"] not in said(dates_in, "date"):
+        errs.append(f"date {entry['date']} is not written in any CONFIRMED date quote")
+    if entry["time"] and "time" in quotes and entry["time"] not in said(times_in, "time"):
+        errs.append(f"time {entry['time']} is not written in any CONFIRMED time quote")
+    if "other_dates" in quotes:
+        known = said(dates_in, "date", "other_dates")
+        errs += [f"other_dates: {od['date']} is not written in any CONFIRMED date or other_dates quote"
+                 for od in entry["other_dates"] if od["date"] not in known]
+    if entry["date_as_stated"] and not any(
+            entry["date_as_stated"].casefold() in q.casefold() for q in quotes.get("date", [])):
+        errs.append(f"date_as_stated {entry['date_as_stated']!r} is not in any CONFIRMED date quote")
+
+    # our own sentences may only mention dates that a quote, or the vendor's page, gives
+    known = said(dates_in, *quotes) | {entry["source_last_updated"]}
+    known |= {ev["page_last_updated"] for ev in entry["evidence"]}
+    known = {d for d in known if d}
+    known |= {d[:7] for d in known}
+    ours = {k: entry.get(k) for k in ("title", "search_title", "summary", "date_note", "what_breaks",
+                                      "who_is_affected", "what_to_do")}
+    ours |= {f"other_dates[{i}].applies_to": od["applies_to"] for i, od in enumerate(entry["other_dates"])}
+    ours |= {f"changes[{i}].summary": ch["summary"] for i, ch in enumerate(entry["changes"])}
+    for name, text in ours.items():
+        errs += [f"{name} mentions {d}, which no CONFIRMED quote gives"
+                 for d in sorted(dates_in(text or "") - known)]
+    return errs
+
+
 # ---------------------------------------------------------------- loading and validation
 
 def load_site(root: Path = ROOT) -> dict:
@@ -230,6 +318,8 @@ def validate_entry(name: str, data, validator: Draft202012Validator, site: dict,
         p = url_problem(data["source_url"], site)
         if p:
             bad(f"source_url: {p}")
+    for p in proof_problems(data):
+        bad(p)
     return errs
 
 

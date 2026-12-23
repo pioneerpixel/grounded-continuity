@@ -9,7 +9,7 @@ python -m pip install -r requirements.txt
 python build.py            # writes dist/  (options: --today YYYY-MM-DD, --out PATH)
 ```
 
-Entries live in `entries/<id>.json` and follow `schema/entry.schema.json`. The build fails, naming the file and problem, if any entry is invalid.
+Entries live in `entries/<id>.json` and follow `schema/entry.schema.json`. The build fails, naming the file and problem, if any entry is invalid or states a fact or date that no stored quote gives.
 
 ## Pages
 
@@ -72,6 +72,21 @@ Cloudflare keeps about six months, so the CSV is the long-term record. Running a
 - Someone who copies a tagged address passes the tag on.
 - Google doesn't pass on what people searched for. That is only in Search Console, which also reports AI Overviews and AI Mode. Bing Webmaster Tools reports Copilot citations.
 
+## Checking quotes
+
+```
+python tools/check_quotes.py                  # every entry
+python tools/check_quotes.py --strict <id>    # one entry, with its archived copies
+python tools/check_quotes.py --text URL       # a page's text, to copy a quote from
+```
+
+A quote passes only if its words and numbers are on the page it cites, side by side and in order. Case, punctuation and spacing are ignored. A quote written as `a | b | c` must be neighbouring cells of one table row. PDFs work too. A failure prints the closest text on the page.
+
+- **On a pull request,** the quotes of every new or changed entry must pass, or it can't merge. A page the check can't read also fails, unless the entry has an `archive_url` whose copy holds the quote.
+- **Every night,** all quotes are checked again. A failed `quotes` job means a vendor has reworded or removed something: re-read the page and correct the entry. Pages that can't be read are only listed. This never stops the nightly deploy.
+
+It reads pages without running their scripts, so text that only a script adds can't be confirmed. It also can't tell whether a quote supports the claim; that takes a person.
+
 ## Data format
 
 Each entry is one file, `entries/<id>.json`, defined by the JSON Schema in `schema/entry.schema.json`. The `id` is also the entry's permanent URL, `/deadlines/<id>/`. Every fact field is backed by a verbatim vendor quote in `evidence`, with its URL and the date we read it. The full data set is published at `/deadlines.json`, and the schema at `/schema/entry.schema.json`.
@@ -85,11 +100,11 @@ python -m pytest                      # everything, including fetching every ext
 python -m pytest -m "not network"     # offline
 ```
 
-Missing sources and unevidenced fields show up as warnings, not failures.
+Missing sources and empty optional fields show up as warnings, not failures. A stated fact without a CONFIRMED quote is a failure.
 
 ## Add an entry
 
-Use the `add-deadline` project skill (`.claude/skills/add-deadline/`). It refuses an entry without a vendor source URL, rebuilds, and opens a pull request.
+Use the `add-deadline` project skill (`.claude/skills/add-deadline/`). Its script refuses an entry unless every fact and date has a quote and every quote is on the vendor's page at that moment. It then rebuilds, prints each claim next to its quotes for a person to approve, and opens a pull request.
 
 ## Deploy (Cloudflare Pages, static files only)
 

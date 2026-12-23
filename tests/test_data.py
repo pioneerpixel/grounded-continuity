@@ -51,14 +51,6 @@ def test_pending_fields_warn_but_never_fail(today):
         for key in ("search_title", "summary"):
             if key not in e:
                 warnings.warn(f"entries/{name}: {key} is still pending (missing)", UserWarning)
-        confirmed = {ev["field"] for ev in e["evidence"] if ev["status"] == "CONFIRMED"}
-        facts = {"date", "what_breaks"}
-        facts |= {k for k in ("who_is_affected", "what_to_do") if e[k] is not None}
-        facts |= {k for k in ("other_dates", "changes") if e[k]}
-        if e["time"]:
-            facts.add("time")
-        for field in sorted(facts - confirmed):
-            warnings.warn(f"entries/{name}: {field} has no CONFIRMED evidence", UserWarning)
         if e["last_checked"] and date.fromisoformat(e["last_checked"]) < stale:
             warnings.warn(f"entries/{name}: last_checked {e['last_checked']} is older than 45 days",
                           UserWarning)
@@ -112,6 +104,58 @@ def test_bad_entries_are_rejected(good, mutate, expect):
     assert found, "expected a problem"
     assert any(expect in p for p in found), found
     assert all(p.startswith("entries/gmail-gmailify-pop-fetch-removed.json: ") for p in found)
+
+
+def without(e, field):
+    e["evidence"] = [ev for ev in e["evidence"] if ev["field"] != field]
+
+
+@pytest.mark.parametrize("mutate, expect", [
+    (lambda e: e.update(evidence=[]), "date has no CONFIRMED quote"),
+    (lambda e: without(e, "what_breaks"), "what_breaks has no CONFIRMED quote"),
+    (lambda e: without(e, "who_is_affected"), "who_is_affected has no CONFIRMED quote"),
+    (lambda e: without(e, "changes"), "changes has no CONFIRMED quote"),
+    (lambda e: e["evidence"][0].update(status="INFERRED"), "date has no CONFIRMED quote"),
+    (lambda e: e.update(date="2027-02"), "date 2027-02 is not written in any"),
+    (lambda e: e.update(date="2027-01-31", date_precision="day"), "date 2027-01-31 is not written in any"),
+    (lambda e: e["evidence"][0].update(quote="On January 31, 2027, we're ending support"), "date 2027-01 is not"),
+    (lambda e: e.update(date_as_stated="early January 2027"), "date_as_stated"),
+    (lambda e: e.update(summary="Support goes on until March 2027."), "summary mentions 2027-03"),
+    (lambda e: e.update(what_breaks="It stops on January 15, 2027."), "what_breaks mentions 2027-01-15"),
+    (lambda e: e.update(other_dates=[{"date": "2027-06-01", "date_precision": "day", "applies_to": "x"}]),
+     "other_dates has no CONFIRMED quote"),
+])
+def test_facts_and_dates_need_a_quote_that_gives_them(good, mutate, expect):
+    mutate(good)
+    assert any(expect in p for p in problems(good)), problems(good)
+
+
+def test_other_dates_and_times_need_a_quote_that_gives_them():
+    name = "windows-server-2016-extended-support-end.json"
+    e = raw_entries()[name]
+    e.update(time="23:59:59")
+    e["other_dates"][0]["date"] = "2031-01-08"
+    found = "\n".join(problems(e, name))
+    assert "time 23:59:59 is not written" in found and "other_dates: 2031-01-08 is not written" in found
+
+
+@pytest.mark.parametrize("text, found", [
+    ("On January 31, 2027 it ends", {"2027-01-31"}),
+    ("Jan. 5th 2027", {"2027-01-05"}),
+    ("31 January 2027", {"2027-01-31"}),
+    ("toward the end of January 2027", {"2027-01"}),
+    ("by 03/31/2027 or 31/12/2027", {"2027-03-31", "2027-12-31"}),
+    ("on 03/04/2027", set()),  # April 3 or March 4
+    ("Server 2016 | Jan 13, 2027 | May 2028", {"2027-01-13", "2028-05"}),
+    ("Windows Server 2016 and version 1607", set()),
+])
+def test_dates_in_text(text, found):
+    assert build.dates_in(text) == found
+
+
+def test_times_in_text():
+    assert build.times_in("6:59:59 AM, 10:00 MST, 5:30 p.m. and 12:15 AM") == \
+        {"06:59:59", "10:00:00", "17:30:00", "00:15:00"}
 
 
 def test_duplicate_ids_and_bad_json_are_reported(tmp_path):
