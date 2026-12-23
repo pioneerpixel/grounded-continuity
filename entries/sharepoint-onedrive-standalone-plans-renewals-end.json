@@ -1,0 +1,104 @@
+{
+  "id": "sharepoint-onedrive-standalone-plans-renewals-end",
+  "title": "SharePoint Online and OneDrive for Business: standalone plans no longer renewed",
+  "search_title": "SharePoint and OneDrive standalone plans",
+  "summary": "Standalone SharePoint Online and OneDrive for Business plans, used to store and share files, can't be renewed. Existing contracts run until they expire.",
+  "kind": "support_ends",
+  "vendor": "Microsoft",
+  "product": "SharePoint Online and OneDrive for Business",
+  "date": "2027-01",
+  "date_precision": "month",
+  "date_as_stated": "January 2027",
+  "date_note": null,
+  "time": null,
+  "time_zone": null,
+  "other_dates": [
+    {
+      "date": "2029-12",
+      "date_precision": "month",
+      "applies_to": "All standalone plans are fully retired"
+    }
+  ],
+  "what_breaks": "Microsoft stops renewing the standalone SharePoint Online and OneDrive for Business plans (plan 1 and plan 2). Existing contracts continue until they expire. New customers couldn't buy these plans after May 31, 2026.",
+  "who_is_affected": "Customers with the standalone SharePoint Online plan 1 or plan 2, or OneDrive for Business plan 1 or plan 2.",
+  "what_to_do": "Microsoft's notice to its partners recommends guiding customers toward a suitable Microsoft 365 suite or storage alternative. It says that by December 2029 customers must move to Microsoft 365 suites, capacity packs or pay-as-you-go storage.",
+  "source_url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+  "source_title": "January 2026 announcements - Partner Center announcements | Microsoft Learn",
+  "source_last_updated": "2026-01-30",
+  "last_checked": "2026-12-23",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "End of life: January 2027 (no renewals; existing contracts continue until expiration).",
+      "url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+      "page_last_updated": "2026-01-30",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261125230748/https://learn.microsoft.com/en-us/partner-center/announcements/2026-january"
+    },
+    {
+      "field": "other_dates",
+      "quote": "End of service: December 2029 (all standalone plans fully retired; customers must transition to Microsoft 365 suites, capacity packs, or pay-as-you-go storage options).",
+      "url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+      "page_last_updated": "2026-01-30",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261125230748/https://learn.microsoft.com/en-us/partner-center/announcements/2026-january"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Microsoft is evolving its cloud storage and collaboration offerings and is retiring the standalone SharePoint Online (SPO) plan 1 and plan 2 and OneDrive for Business (ODB) plan 1 and plan 2 SKUs.",
+      "url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+      "page_last_updated": "2026-01-30",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261125230748/https://learn.microsoft.com/en-us/partner-center/announcements/2026-january"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "End of life: January 2027 (no renewals; existing contracts continue until expiration).",
+      "url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+      "page_last_updated": "2026-01-30",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261125230748/https://learn.microsoft.com/en-us/partner-center/announcements/2026-january"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "End of sale: June 2026 (no new tenants/customers after May 31, 2026; renewals for existing customers only).",
+      "url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+      "page_last_updated": "2026-01-30",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261125230748/https://learn.microsoft.com/en-us/partner-center/announcements/2026-january"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "Impacted audience: CSP authorized partners, partners selling to customers with SharePoint Online (SPO) plan 1 and plan 2 and OneDrive for Business (ODB) plan 1 and plan 2 SKUs",
+      "url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+      "page_last_updated": "2026-01-30",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261125230748/https://learn.microsoft.com/en-us/partner-center/announcements/2026-january"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "We recommend that partners proactively identify impacted customers, communicate key dates early, and guide customers toward the most appropriate Microsoft 365 suite or storage alternative to ensure continuity and a smooth experience.",
+      "url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+      "page_last_updated": "2026-01-30",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261125230748/https://learn.microsoft.com/en-us/partner-center/announcements/2026-january"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "End of service: December 2029 (all standalone plans fully retired; customers must transition to Microsoft 365 suites, capacity packs, or pay-as-you-go storage options).",
+      "url": "https://learn.microsoft.com/en-us/partner-center/announcements/2026-january",
+      "page_last_updated": "2026-01-30",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261125230748/https://learn.microsoft.com/en-us/partner-center/announcements/2026-january"
+    }
+  ],
+  "changes": []
+}
