@@ -1,0 +1,120 @@
+{
+  "id": "ramquest-cce-read-only-shut-down",
+  "title": "RamQuest CCE: read-only, then shut down",
+  "kind": "stops_working",
+  "vendor": "Qualia",
+  "product": "RamQuest",
+  "date": "2027-12-31",
+  "date_precision": "day",
+  "date_as_stated": null,
+  "date_note": null,
+  "time": null,
+  "time_zone": null,
+  "other_dates": [
+    {
+      "date": "2027-10-01",
+      "date_precision": "day",
+      "applies_to": "RamQuest CCE wind-down period"
+    },
+    {
+      "date": "2027-11-01",
+      "date_precision": "day",
+      "applies_to": "RamQuest One shutdown"
+    },
+    {
+      "date": "2028-05-01",
+      "date_precision": "day",
+      "applies_to": "RamQuest CCE shutdown"
+    }
+  ],
+  "what_breaks": "Qualia's timeline lists RamQuest CCE as read-only on December 31, 2027 and shut down on May 1, 2028. It lists RamQuest One as read-only on May 1, 2026 and shut down on November 1, 2027. Qualia's FAQ says both will then be \"retired and no longer available\". An April 2025 Qualia blog post says read-only licenses for both will remain available after the sunset dates, so customers can look up past records.",
+  "who_is_affected": "Title and escrow offices that use RamQuest CCE or RamQuest One. Qualia's timeline is headed \"Sunset Timelines for All RamQuest Customers\".",
+  "what_to_do": "Qualia's FAQ says the timeline is meant to give customers time to evaluate their options. It says customers who choose to move to Qualia get a discount from list price. It also says Qualia will provide \"commercially reasonable access to historical data\", with details to be shared as it discusses transition plans.",
+  "source_url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+  "source_title": "Customer FAQs",
+  "source_last_updated": null,
+  "last_checked": "2026-12-22",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "Sunset Timelines for All RamQuest Customers",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "date",
+      "quote": "RAMQUEST CCE | October 1, 2027 | December 31, 2027 | May 1, 2028",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "RAMQUEST CCE | October 1, 2027 | December 31, 2027 | May 1, 2028",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "RAMQUEST ONE | February 1, 2026 | May 1, 2026 | November 1, 2027",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "After this period, these platforms will be retired and no longer available.",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Read-only licenses for legacy RamQuest systems (CCE, One, Horizon, and eClosing) will remain available even after official product sunset dates. Customers will be able to reference, search, and retrieve information as needed, without disruption to their operations.",
+      "url": "https://blog.qualia.com/data-security-and-protection/",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "Sunset Timelines for All RamQuest Customers",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "This timeline is designed to give you ample time to evaluate your options without feeling rushed, ensuring a seamless transition with minimal disruption to your business.",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "If you choose to migrate to Qualia, you will receive a significant discount to list price specifically designed in partnership between Qualia and Old Republic Title.",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "We will provide commercially reasonable access to historical data. Details about exactly how that will work will be shared as we discuss specific transition plans.",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": []
+}
