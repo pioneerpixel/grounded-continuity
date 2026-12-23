@@ -1,0 +1,124 @@
+{
+  "id": "windows-10-extended-security-updates-end",
+  "title": "Windows 10: consumer Extended Security Updates end, and business Year 2 ends",
+  "kind": "support_ends",
+  "vendor": "Microsoft",
+  "product": "Windows 10 Extended Security Updates (ESU)",
+  "date": "2027-10-12",
+  "date_precision": "day",
+  "date_as_stated": null,
+  "date_note": null,
+  "time": null,
+  "time_zone": null,
+  "other_dates": [
+    {
+      "date": "2028-10-10",
+      "date_precision": "day",
+      "applies_to": "End of the last Extended Security Updates year (Year 3) for commercial customers"
+    }
+  ],
+  "what_breaks": "Regular support for Windows 10 ended on October 14, 2025. Since then, critical and important security updates have come only through Microsoft's Extended Security Updates (ESU) program. The consumer program ends on October 12, 2027. Year 2 of the commercial program ends the same day.",
+  "who_is_affected": "PCs running Windows 10, version 22H2 that are enrolled in ESU. The consumer program covers the Home, Professional, Pro Education and Workstations editions, and Microsoft says it can't be used in commercial scenarios. The commercial program covers Enterprise, Education, and Pro in commercial use.",
+  "what_to_do": "Microsoft describes ESU as a way to keep using a Windows 10 PC while moving to Windows 11. For commercial customers, Microsoft says Year 3 licenses are only available to those who also have the licenses for the earlier years.",
+  "source_url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
+  "source_title": "Windows 10 Extended Security Updates | Microsoft Windows",
+  "source_last_updated": null,
+  "last_checked": "2026-12-22",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "You can enroll in ESU any time until the program ends on October 12, 2027.",
+      "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "date",
+      "quote": "Windows 10*** October 14, 2025 October 13, 2026 October 12, 2027 October 10, 2028 Critical, Important",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "other_dates",
+      "quote": "ESU End Date Year 1 ESU End Date Year 2 ESU End Date Year 3",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Windows 10 reached end of support on October 14, 2025.",
+      "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "The ESU program delivers critical and important security updates for enrolled Windows 10 PCs.",
+      "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "Devices need to be running Windows 10, version 22H2 Home, Professional, Pro Education, or Workstations edition.",
+      "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "The consumer ESU program can’t be used in commercial scenarios",
+      "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "The editions that qualify for the Windows 10 ESU include Enterprise, Education, and Pro in Commercial use.",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "a more secure option to continue using their Windows 10 PCs after October 14, 2025, while they transition to Windows 11",
+      "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "You may only acquire ESU Year 2 and Year 3 licenses if you've also acquired the ESU license(s) for the prior year(s).",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "changes",
+      "quote": "the Windows 10 Extended Security Updates (ESU) program for personal use devices is being provided an additional year, with coverage now available through October 12, 2027.",
+      "url": "https://news.microsoft.com/source/emea/2025/09/information-on-the-end-of-support-for-windows-10-in-switzerland/",
+      "page_last_updated": "2026-06-25",
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": [
+    {
+      "changed_on": "2026-06-25",
+      "summary": "Microsoft extended the consumer program by a year. It had been due to end on October 13, 2026.",
+      "source_url": "https://news.microsoft.com/source/emea/2025/09/information-on-the-end-of-support-for-windows-10-in-switzerland/"
+    }
+  ]
+}
