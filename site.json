@@ -18,7 +18,9 @@
     "workspace.google.com",
     "irs.gov",
     "www.verizon.com",
-    "www.thomsonreuters.com"
+    "www.thomsonreuters.com",
+    "learn.qualia.com",
+    "blog.qualia.com"
   ],
   "excluded_url_patterns": [
     "^learn\\.microsoft\\.com/([^/]+/)?answers/",
