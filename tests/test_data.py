@@ -99,6 +99,10 @@ def test_good_entry_has_no_problems(good):
     (lambda e: e["evidence"][0].update(url="https://answers.microsoft.com/en-us/x"), "Q&A"),
     (lambda e: e["evidence"][0].update(retrieved_on="2031-01-01"), "later than the build date"),
     (lambda e: e["changes"][0].update(source_url="https://example.org/x"), "vendor domain"),
+    (lambda e: e["evidence"][0].update(archive_url="https://example.org/copy"), "archive_url"),
+    (lambda e: e["evidence"][0].update(
+        archive_url="https://web.archive.org/web/20261217000000/https://support.google.com/mail/answer/1"),
+     "is not a copy of"),
     (lambda e: e["changes"].insert(0, {"changed_on": "2026-12-20", "summary": "x", "source_url": None}),
      "date order"),
 ])

@@ -45,7 +45,9 @@ def test_external_links_work(site_dir, site):
     for page_path in site_dir.rglob("*.html"):
         urls.update(h for h in parse_file(page_path).attr_values("href") if h.startswith("http"))
     # our own pages may not be published yet
-    urls = sorted(u for u in urls if not u.startswith(site["base_url"] + "/"))
+    urls = {u.split("#")[0] for u in urls if not u.startswith(site["base_url"] + "/")}
+    # archived copies don't move, and the archive limits automated requests
+    urls = sorted(u for u in urls if not u.startswith("https://web.archive.org/"))
     assert urls
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(check, urls))

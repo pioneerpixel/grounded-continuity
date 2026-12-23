@@ -10,7 +10,7 @@ The site's promise is that every fact is traceable to the vendor's own words. Th
 ## Rules the entry must follow
 
 - **Sources:** official vendor pages only, on a domain listed in `site.json`. Community Q&A and forum pages on those domains don't count; the build rejects them.
-- **Evidence:** each `evidence` item is a verbatim vendor quote marked CONFIRMED, with its URL. Never paraphrase inside a quote, and never fill a gap from memory. A fact nobody has quoted yet stays `null` (or `[]`).
+- **Evidence:** each `evidence` item is a verbatim vendor quote marked CONFIRMED, with its URL. Never paraphrase inside a quote, and never fill a gap from memory. A fact nobody has quoted yet stays `null` (or `[]`). The site turns each quote into a link that highlights those words on the vendor's page, so copy them exactly as shown there. If the Wayback Machine has a copy of the page that holds the quote, add it as `archive_url`.
 - **Voice:** facts only. "What to do" paraphrases the vendor and names it ("Microsoft's notice says to…"); it is never our advice. No "you must", no urgency words, no exclamation marks. Explain a technical term in brackets only with the vendor's own wording.
 - **Dates:** if vendor pages disagree, use the earliest date, say so in `date_note`, and keep every conflicting quote in `evidence`.
 
