@@ -62,6 +62,9 @@ def test_head_tags(site_dir, site):
         assert meta(page, property="og:url") == url
         assert meta(page, property="og:title") == title_of(site_dir, path)
         assert meta(page, property="og:image") == site["base_url"] + "/og.png"
+        assert meta(page, property="og:image:width") == "1200"
+        assert meta(page, property="og:image:height") == "630"
+        assert meta(page, property="og:image:alt") == f"{site['name']}: {site['home_heading']}"
         assert meta(page, name="twitter:card") == "summary_large_image"
         assert page.find("link", rel="icon") and page.find("link", rel="apple-touch-icon")
         assert not page.find("meta", name="robots")

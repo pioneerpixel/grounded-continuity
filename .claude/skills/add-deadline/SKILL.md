@@ -18,7 +18,7 @@ The site's promise is that every fact is traceable to the vendor's own words. Th
 
 1. **Gather the facts** from the user or from research answers the user has supplied. Do not web-search unless the user asks. Needed at minimum: `id` (lowercase letters, digits, hyphens; becomes the permanent URL), `title` ("Product: what happens"), `kind` (`stops_working` or `support_ends`), `vendor`, `product`, `date` + `date_precision`, `what_breaks`, and **`source_url`**. Also write the two search fields, from facts already in the entry and in the same voice:
    - `search_title` (40 characters at most): what people would search for, such as "Windows Server 2016 end of support". No date; the build adds it.
-   - `summary` (160 characters at most): one or two plain sentences on what the date means for an office. No date at the start; the build adds it.
+   - `summary` (160 characters at most): one or two plain sentences on what the date means for an office. No date at the start; the build adds it. Name the everyday thing affected (a scanner, a phone, a tax form) when a vendor quote supports it.
 2. **If there is no source URL, stop.** Tell the user the entry can't be added yet. If the script prints a research task (step 3), show it so they can get the source. Do not write the file.
 3. **Write the draft** as JSON with every key in `schema/entry.schema.json`, including `search_title` and `summary` (use `null` / `[]` for unknowns) to a scratch file, then run:
    ```

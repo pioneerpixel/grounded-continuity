@@ -15,7 +15,7 @@
   "other_dates": [],
   "what_breaks": "Gmail on the web will stop bringing in email from other accounts. Two features end: Gmailify, and \"Check mail from other accounts\" using POP. \"Send as\" for other addresses is not ending.",
   "who_is_affected": "Offices that use Gmailify or \"Check mail from other accounts\" in Gmail on the web to collect mail from another email provider.",
-  "what_to_do": "Google's notice lists these options: use your email provider's own website or app, use a desktop mail app, use the Gmail app on mobile, or auto-forward mail to Gmail.",
+  "what_to_do": "Google's notice lists these options: use your email provider's own website or app (Google's examples are outlook.com and mail.yahoo.com), use a desktop mail app, use the Gmail app on mobile, or auto-forward mail to Gmail.",
   "source_url": "https://support.google.com/mail/answer/17101213?hl=en",
   "source_title": "Learn about changes to third-party email account support in Gmail - Gmail Help",
   "source_last_updated": "2026-12-16",
@@ -89,6 +89,15 @@
       "url": "https://support.google.com/mail/answer/17101213?hl=en",
       "page_last_updated": "2026-12-16",
       "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261217092950/https://support.google.com/mail/answer/17101213?hl=en"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Read and send email directly from your provider. For example, outlook.com, mail.yahoo.com, or their mobile apps.",
+      "url": "https://support.google.com/mail/answer/17101213?hl=en",
+      "page_last_updated": "2026-12-16",
+      "retrieved_on": "2026-12-23",
       "status": "CONFIRMED",
       "archive_url": "https://web.archive.org/web/20261217092950/https://support.google.com/mail/answer/17101213?hl=en"
     },
