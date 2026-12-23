@@ -1,0 +1,80 @@
+{
+  "id": "irs-fire-information-returns-retired",
+  "title": "IRS FIRE system: retired, with information returns e-filed through IRIS instead",
+  "kind": "stops_working",
+  "vendor": "Internal Revenue Service (IRS)",
+  "product": "Filing Information Returns Electronically (FIRE) System",
+  "date": "2027-01-01",
+  "date_precision": "day",
+  "date_as_stated": null,
+  "date_note": "The IRS page says FIRE no longer accepts information returns, and gives January 1, 2027 as the date from which IRIS is required. We list the January 1 date.",
+  "time": null,
+  "time_zone": null,
+  "other_dates": [],
+  "what_breaks": "The IRS has retired its Filing Information Returns Electronically (FIRE) System, and says it no longer accepts information returns through it. From January 1, 2027, information returns filed electronically go through the Information Returns Intake System (IRIS). That includes current-year returns, prior-year returns and corrections.",
+  "who_is_affected": "Anyone who files information returns, such as the Form 1099 series, with the IRS through FIRE. A Transmitter Control Code (TCC) issued for FIRE does not work for IRIS.",
+  "what_to_do": "The IRS page says to apply for an IRIS Transmitter Control Code (TCC) to get started. The IRS also describes its IRIS Taxpayer Portal as a free, web-based filing system for up to 100 returns at a time.",
+  "source_url": "https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire",
+  "source_title": "Filing Information Returns Electronically (FIRE) | Internal Revenue Service",
+  "source_last_updated": "2026-11-20",
+  "last_checked": "2026-12-22",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "Beginning January 1, 2027",
+      "url": "https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire",
+      "page_last_updated": "2026-11-20",
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "The IRS no longer accepts information returns through the Filing Information Returns Electronically (FIRE) System.",
+      "url": "https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire",
+      "page_last_updated": "2026-11-20",
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "use Information Returns Intake System (IRIS) to electronically file information returns, including current-year returns, prior-year returns and corrections.",
+      "url": "https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire",
+      "page_last_updated": "2026-11-20",
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "You cannot use a TCC issued for FIRE to file through IRIS or the Affordable Care Act Information Returns (AIR) System.",
+      "url": "https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire",
+      "page_last_updated": "2026-11-20",
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "The application currently supports the Form 1099 Series (includes Forms 1042-S, 1097, 1098, 1099, 3921, 3922, 5498, 8027, 8955-SSA and W-2G).",
+      "url": "https://www.irs.gov/tax-professionals/iris-application-for-tcc",
+      "page_last_updated": "2026-11-20",
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "To get started, apply for an IRIS Transmitter Control Code (TCC).",
+      "url": "https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire",
+      "page_last_updated": "2026-11-20",
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "This free, web-based filing system lets you: E-file up to 100 returns at a time",
+      "url": "https://www.irs.gov/filing/e-file-information-returns-with-iris",
+      "page_last_updated": "2026-12-14",
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": []
+}
