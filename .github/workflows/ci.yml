@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2  # the merge commit and main before it, to see which entries changed
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -34,3 +36,6 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -m network
+      - name: Check the quotes in new and changed entries
+        if: github.event_name == 'pull_request'
+        run: python tools/check_quotes.py --since HEAD^1
