@@ -327,6 +327,20 @@ def entry_path(entry: dict) -> str:
     return f"/deadlines/{entry['id']}/"
 
 
+def page_paths(entries: list[dict]) -> list[str]:
+    """Every page the build writes, apart from the 404."""
+    return (["/"] + [entry_path(e) for e in entries]
+            + [f"/vendors/{vendor_slug(v)}/" for v in vendor_pages(entries)] + ["/about/"])
+
+
+def entry_name(e: dict) -> str:
+    return e.get("search_title") or e["title"]
+
+
+def entry_summary(e: dict) -> str:
+    return e.get("summary") or first_sentence(e["what_breaks"])
+
+
 def entry_title(site: dict, e: dict) -> str:
     """The date comes from the data, so the title can't drift from it."""
     if e.get("search_title"):
@@ -369,7 +383,7 @@ def breadcrumbs(site: dict, e: dict) -> list[tuple[str, str | None]]:
     crumbs: list[tuple[str, str | None]] = [("All deadlines", "/")]
     if e["vendor"] in site.get("vendor_pages", []):
         crumbs.append((e["vendor"], f"/vendors/{vendor_slug(e['vendor'])}/"))
-    crumbs.append((e.get("search_title") or e["title"], None))
+    crumbs.append((entry_name(e), None))
     return crumbs
 
 
@@ -427,7 +441,8 @@ def head_tags(site: dict, title: str, description: str, path: str | None, og_typ
     for engine, meta in (("google", "google-site-verification"), ("bing", "msvalidate.01")):
         if site["verification"].get(engine):
             tags.append(f'<meta name="{meta}" content="{esc(site["verification"][engine])}">')
-    tags += ['<link rel="icon" href="/favicon.ico" sizes="48x48">',
+    tags += [f'<link rel="alternate" type="application/atom+xml" title="{esc(site["name"])}" href="/feed.xml">',
+             '<link rel="icon" href="/favicon.ico" sizes="48x48">',
              '<link rel="apple-touch-icon" href="/apple-touch-icon.png">']
     return "\n".join(tags)
 
@@ -442,9 +457,40 @@ def render_sitemap(site: dict, pages: list[tuple[str, str | None]]) -> str:
     return "\n".join(out) + "\n"
 
 
-def corrections_line(site: dict) -> str:
+# ---------------------------------------------------------------- links from elsewhere
+
+def tagged_url(site: dict, path: str, source: str, medium: str, campaign: str) -> str:
+    """A link into the site from elsewhere. Cloudflare records the path; other tools read the UTMs."""
+    for value in (source, medium, campaign):
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", value):
+            raise ValueError(f"use lowercase letters, digits and hyphens: {value!r}")
+    if not (path.startswith("/") and path.endswith("/")):
+        raise ValueError(f"path must start and end with /: {path!r}")
+    query = f"utm_source={source}&utm_medium={medium}&utm_campaign={campaign}"
+    return abs_url(site, f"/via/{source}{path}?{query}")
+
+
+def mail_href(address: str, subject: str, body: str) -> str:
+    """A ready-made email, as an attribute value. Only "mailto:" and the address are obscured."""
+    query = f"?subject={quote(subject, safe='')}&body={quote(body, safe='')}"
+    return charrefs("mailto:" + address) + esc(query)
+
+
+def share_href(site: dict, e: dict) -> str:
+    link = tagged_url(site, entry_path(e), "share-email", "email", "site-links")
+    body = f"{fmt_date(e['date'], with_note=True)}\r\n\r\n{entry_summary(e)}\r\n\r\n{link}"
+    return mail_href("", e["title"], body)
+
+
+def corrections_line(site: dict, name: str | None = None, path: str | None = None) -> str:
+    """Without a page (the 404) the link is the bare address."""
     email = site["email"]
-    mail = f'<a href="{charrefs("mailto:" + email)}">{charrefs(email)}</a>'
+    if path is None:
+        href = charrefs("mailto:" + email)
+    else:
+        # untagged: the one who opens this link is the owner
+        href = mail_href(email, f"Correction: {name}", f"Page: {abs_url(site, path)}\r\n\r\n")
+    mail = f'<a href="{href}">{charrefs(email)}</a>'
     return esc(site["corrections"]).replace("{email}", mail)
 
 
@@ -460,7 +506,8 @@ def site_nav(site: dict, path: str | None) -> str:
 
 
 def shell(site: dict, today: date, title: str, description: str, body: str,
-          path: str | None = None, og_type: str = "website", ld: str = "") -> str:
+          path: str | None = None, og_type: str = "website", ld: str = "",
+          name: str | None = None) -> str:
     plain_url = f'\n<p class="print-url">{esc(abs_url(site, path))}</p>' if path else ""
     history = f'<a href="{esc(site["repo_url"])}/commits/main">full history</a>'
     about = esc(site["about"]).replace("full history", history)
@@ -485,8 +532,9 @@ def shell(site: dict, today: date, title: str, description: str, body: str,
 <p>{esc(site["tagline"])}</p>
 <p>{esc(site["disclaimer"])}</p>
 <p>{about}</p>
-<p>{corrections_line(site)}</p>
+<p>{corrections_line(site, name, path)}</p>
 <p>Data: <a href="/deadlines.json">deadlines.json</a></p>
+<p><a href="/feed.xml">Atom feed</a></p>
 <p>Page last built on {fmt_day(today)}.</p>{plain_url}
 </footer>
 </body>
@@ -562,9 +610,21 @@ def deadline_lists(entries: list[dict], today: date) -> str:
 def render_home(site: dict, entries: list[dict], today: date) -> str:
     body = (f'<h1>{esc(site["home_heading"])}</h1>\n'
             f'<p class="intro">{esc(site["home_intro"])}</p>\n'
-            + deadline_lists(entries, today))
+            + deadline_lists(entries, today)
+            + "\n" + follow_section(site))
     return shell(site, today, site["home_title"], site["home_description"], body,
-                 path="/", ld=home_ld(site, entries))
+                 path="/", ld=home_ld(site, entries), name=site["home_heading"])
+
+
+def follow_section(site: dict) -> str:
+    address = abs_url(site, "/deadlines.ics")
+    webcal = "webcal://" + address.split("://", 1)[1]
+    return f"""<section class="follow">
+<h2>Calendar and feed</h2>
+<p><a href="{esc(webcal)}">Subscribe to the calendar</a></p>
+<p>Or paste this address into a calendar app:<br><span class="address">{esc(address)}</span></p>
+<p><a href="/feed.xml">Atom feed</a></p>
+</section>"""
 
 
 def render_vendor(site: dict, vendor: str, entries: list[dict], today: date) -> str:
@@ -573,7 +633,8 @@ def render_vendor(site: dict, vendor: str, entries: list[dict], today: date) -> 
                    f"each linked to {vendor}'s own notice.")
     body = (f'<h1>{esc(title)}</h1>\n<p class="intro">{esc(description)}</p>\n'
             + deadline_lists(entries, today))
-    return shell(site, today, title, description, body, path=f"/vendors/{vendor_slug(vendor)}/")
+    return shell(site, today, title, description, body, path=f"/vendors/{vendor_slug(vendor)}/",
+                 name=title)
 
 
 def render_about(site: dict, today: date) -> str:
@@ -598,9 +659,9 @@ def render_about(site: dict, today: date) -> str:
 <dd>The vendor says updates, security fixes or support stop. The product keeps running.</dd>
 </dl>
 <h2>How page views are counted</h2>
-<p>Cloudflare Web Analytics counts page views. It sets no cookies. It shows which pages are read and which sites link here, not who you are.</p>
+<p>Cloudflare Web Analytics counts page views. It sets no cookies. It shows which pages are read, which sites link here, and whether a visit came through one of our own tagged links, such as the calendar, the feed or a shared email. It does not show who you are.</p>
 <h2>Corrections</h2>
-<p>{corrections_line(site)}</p>
+<p>{corrections_line(site, "About this list", "/about/")}</p>
 <h2>Data files</h2>
 <ul>
 <li><a href="/deadlines.json">deadlines.json</a>: every entry, with its quotes and sources.</li>
@@ -610,7 +671,7 @@ def render_about(site: dict, today: date) -> str:
     return shell(site, today, f"About this list | {site['name']}",
                  f"How an entry gets on the {site['name']} list, what the two labels mean, "
                  "how page views are counted and where the data files are.",
-                 body, path="/about/")
+                 body, path="/about/", name="About this list")
 
 
 def key_facts(e: dict, today: date, site: dict) -> str:
@@ -720,6 +781,15 @@ def onward_links(e: dict, entries: list[dict], today: date) -> str:
     return "\n".join(out)
 
 
+def actions_row(site: dict, e: dict, today: date) -> str:
+    links = []
+    days = [e["date"]] + [od["date"] for od in e["other_dates"]]
+    if any(period_end(d) >= today for d in days):
+        links.append(f'<a href="{esc(entry_path(e))}deadline.ics">Add to calendar</a>')
+    links.append(f'<a href="{share_href(site, e)}">Email this to whoever manages your computers</a>')
+    return f'<p class="actions">{" ".join(links)}</p>'
+
+
 def render_entry(site: dict, e: dict, entries: list[dict], today: date) -> str:
     crumbs = "".join(
         f'<li><a href="{esc(path)}">{esc(name)}</a></li>' if path
@@ -730,6 +800,7 @@ def render_entry(site: dict, e: dict, entries: list[dict], today: date) -> str:
     if e.get("summary"):
         parts.append(f'<p class="lead">{esc(e["summary"])}</p>')
     parts.append(key_facts(e, today, site))
+    parts.append(actions_row(site, e, today))
 
     # changes
     for i, ch in enumerate(e["changes"]):
@@ -765,13 +836,121 @@ def render_entry(site: dict, e: dict, entries: list[dict], today: date) -> str:
     parts.append(onward_links(e, entries, today))
 
     return shell(site, today, entry_title(site, e), entry_description(e), "\n".join(parts),
-                 path=entry_path(e), og_type="article", ld=entry_ld(site, e))
+                 path=entry_path(e), og_type="article", ld=entry_ld(site, e), name=entry_name(e))
 
 
 def render_404(site: dict, today: date) -> str:
     body = ('<h1>That page isn\'t here.</h1>\n'
             '<p class="back"><a href="/">&larr; All deadlines</a></p>')
     return shell(site, today, f"Page not found | {site['name']}", "That page isn't here.", body)
+
+
+# ---------------------------------------------------------------- calendar
+
+def ics_text(s: str) -> str:
+    for old, new in (("\\", "\\\\"), (";", "\\;"), (",", "\\,"), ("\r\n", "\\n"), ("\n", "\\n")):
+        s = s.replace(old, new)
+    return s
+
+
+def ics_fold(line: str) -> str:
+    """Lines of 75 octets at most; a character is never split."""
+    out, chunk, size = [], "", 0
+    for char in line:
+        n = len(char.encode("utf-8"))
+        if size + n > 75:
+            out.append(chunk)
+            chunk, size = " ", 1
+        chunk += char
+        size += n
+    return "\r\n".join(out + [chunk])
+
+
+def calendar_events(site: dict, e: dict, source: str, today: date, remind: bool) -> list[tuple[str, list[str]]]:
+    """(UID, lines) for the main date and each other date of one entry."""
+    link = tagged_url(site, entry_path(e), source, "calendar", "site-links")
+    stamp = parse_day(lastmod(e)) if lastmod(e) else today
+    dates = [("main", e["date"], e["title"], e["time"])]
+    dates += [(od["date"], od["date"], f"{e['product']}: {od['applies_to']}", None) for od in e["other_dates"]]
+    events = []
+    for key, value, title, at in dates:
+        start = parse_flexible(value)
+        if len(value) == 7:
+            title += f" ({fmt_date(value)}, no exact day given)"
+        notes = [entry_summary(e)]
+        if at:
+            notes.append(fmt_time_line(e, site))
+        if e["source_url"]:
+            notes.append(f"Vendor notice: {e['source_url']}")
+        notes.append(link)
+        uid = f"{e['id']}-{key}@grounded-continuity"
+        lines = ["BEGIN:VEVENT",
+                 f"UID:{uid}",
+                 f"DTSTAMP:{stamp:%Y%m%d}T000000Z",
+                 f"SEQUENCE:{len(e['changes'])}",
+                 f"DTSTART;VALUE=DATE:{start:%Y%m%d}",
+                 f"DTEND;VALUE=DATE:{start + timedelta(days=1):%Y%m%d}",
+                 f"SUMMARY:{ics_text(title)}",
+                 f"DESCRIPTION:{ics_text(chr(10).join(notes))}",
+                 "TRANSP:TRANSPARENT"]
+        # 9 AM, 14 days before; a reminder already past can show up as overdue on import
+        if remind and start - timedelta(days=14) > today:
+            lines += ["BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{ics_text(title)}",
+                      "TRIGGER:-P13DT15H", "END:VALARM"]
+        events.append((uid, lines + ["END:VEVENT"]))
+    return events
+
+
+def render_calendar(events: list[tuple[str, list[str]]], name: str | None = None) -> str:
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Grounded Continuity//Deadlines//EN",
+             "CALSCALE:GREGORIAN"]
+    if name:
+        lines += [f"X-WR-CALNAME:{ics_text(name)}", "REFRESH-INTERVAL;VALUE=DURATION:P1D"]
+    lines += [line for _, event in events for line in event]
+    lines.append("END:VCALENDAR")
+    return "".join(ics_fold(line) + "\r\n" for line in lines)
+
+
+def calendar_uid_errors(site: dict, entries: list[dict], today: date) -> list[str]:
+    seen: set[str] = set()
+    errors = []
+    for e in entries:
+        for uid, _ in calendar_events(site, e, "calendar-feed", today, False):
+            if uid in seen:
+                errors.append(f"entries/{e['id']}.json: two calendar events share the UID {uid}")
+            seen.add(uid)
+    return errors
+
+
+# ---------------------------------------------------------------- feed
+
+def render_feed(site: dict, entries: list[dict], today: date) -> str:
+    def stamp(day: str | None) -> str:
+        return f"{day or today.isoformat()}T00:00:00Z"
+
+    def link(path: str) -> str:
+        return esc(tagged_url(site, path, "atom-feed", "feed", "site-links"))
+
+    newest = sorted(sorted(entries, key=lambda e: e["title"]), key=lambda e: lastmod(e) or "", reverse=True)
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<feed xmlns="http://www.w3.org/2005/Atom">',
+           f"<id>{esc(abs_url(site, '/feed.xml'))}</id>",
+           f"<title>{esc(site['name'])}</title>",
+           f"<subtitle>{esc(site['home_description'])}</subtitle>",
+           f"<updated>{stamp(latest_mod(entries))}</updated>",
+           f"<author><name>{esc(site['name'])}</name></author>",
+           f'<link rel="self" type="application/atom+xml" href="{esc(abs_url(site, "/feed.xml"))}"/>',
+           f'<link rel="alternate" type="text/html" href="{link("/")}"/>']
+    for e in newest:
+        out += ["<entry>",
+                f"<id>{esc(abs_url(site, entry_path(e)))}</id>",
+                f"<title>{esc(e['title'])}</title>",
+                f"<updated>{stamp(lastmod(e))}</updated>",
+                f'<link rel="alternate" type="text/html" href="{link(entry_path(e))}"/>',
+                f"<summary>{esc(fmt_date(e['date'], with_note=True) + '. ' + entry_summary(e))}</summary>",
+                "</entry>"]
+    out.append("</feed>")
+    return "\n".join(out) + "\n"
 
 
 # ---------------------------------------------------------------- build
@@ -783,6 +962,9 @@ def build_site(root: Path, out: Path, today: date) -> dict:
         raise BuildError(errors)
 
     up, gone = ordered(entries, today)
+    errors = calendar_uid_errors(site, entries, today)
+    if errors:
+        raise BuildError(errors)
     out = out.resolve()
     if out == root.resolve() or out in root.resolve().parents or (out / "entries").exists():
         raise BuildError([f"refusing to delete {out}: it holds the project, not build output"])
@@ -799,6 +981,11 @@ def build_site(root: Path, out: Path, today: date) -> dict:
     write("index.html", render_home(site, entries, today))
     for e in entries:
         write(f"deadlines/{e['id']}/index.html", render_entry(site, e, entries, today))
+        write(f"deadlines/{e['id']}/deadline.ics",
+              render_calendar(calendar_events(site, e, "calendar-add", today, True)))
+    every = [event for e in up + gone for event in calendar_events(site, e, "calendar-feed", today, False)]
+    write("deadlines.ics", render_calendar(every, site["name"]))
+    write("feed.xml", render_feed(site, entries, today))
     by_vendor = {v: [e for e in entries if e["vendor"] == v] for v in site["vendor_pages"]}
     for vendor, items in by_vendor.items():
         write(f"vendors/{vendor_slug(vendor)}/index.html", render_vendor(site, vendor, items, today))
@@ -818,7 +1005,8 @@ def build_site(root: Path, out: Path, today: date) -> dict:
     pages.append(("/about/", None))
     write("sitemap.xml", render_sitemap(site, pages))
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {abs_url(site, '/sitemap.xml')}\n")
-    write("_redirects", "/deadlines / 301\n/deadlines/ / 301\n")
+    # /via/ serves the real page under a tagged path (a 200, not a redirect); keep it last
+    write("_redirects", "/deadlines / 301\n/deadlines/ / 301\n/via/:source/* /:splat 200\n")
     for image in ("favicon.ico", "apple-touch-icon.png", "og.png"):
         shutil.copyfile(root / "static" / image, out / image)
     return {"total": len(entries), "upcoming": len(up), "passed": len(gone)}

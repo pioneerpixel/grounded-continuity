@@ -98,7 +98,7 @@ def test_vendor_link_needs_no_scrolling_on_a_phone(page, server, path):
 def test_navigation_targets_are_tall_enough(page, server, path):
     page.set_viewport_size({"width": 375, "height": 812})
     page.goto(server[0] + path)
-    for link in page.locator("nav a, a.notice").all():
+    for link in page.locator("nav a, a.notice, .actions a, .follow a").all():
         assert link.bounding_box()["height"] >= 44, link.inner_text()
 
 
@@ -133,7 +133,7 @@ def test_footer_email_link(page, server):
     for path in URLS[:2]:  # home and one entry
         page.goto(base + path)
         link = page.locator('footer a[href^="mailto:"]')
-        assert link.get_attribute("href") == "mailto:groundedcontinuity@protonmail.com"
+        assert link.get_attribute("href").startswith("mailto:groundedcontinuity@protonmail.com?subject=Correction%3A%20")
         assert link.inner_text() == "groundedcontinuity@protonmail.com"
 
 

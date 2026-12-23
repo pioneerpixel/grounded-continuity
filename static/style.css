@@ -122,6 +122,10 @@ ol.deadlines .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 
   .key-facts > #source { grid-template-columns: minmax(0, 1fr); }
 }
 
+.actions { display: flex; flex-wrap: wrap; column-gap: 1.25rem; margin: -0.5rem 0 0; }
+.actions a, .follow a { display: inline-flex; align-items: center; min-height: 44px; }
+.address { overflow-wrap: anywhere; user-select: all; }
+
 .date-note, .passed-note { font-size: 0.95rem; }
 .passed-note { font-weight: 700; }
 
@@ -171,7 +175,7 @@ blockquote a { color: var(--text); text-decoration-thickness: 1px; text-decorati
   :root { --bg: #fff; --text: #000; --muted: #222; --link: #000; --border: #000; --soft: #fff; --warn-bg: #fff; }
   html { font-size: 12pt; }
   body { padding: 0; }
-  .skip, .site-header nav, .jump, .steps, .more-from { display: none; }
+  .skip, .site-header nav, .jump, .steps, .more-from, .actions { display: none; }
   .print-url { display: block; }
   .notice { display: block; min-height: 0; }
   /* paper can't be opened: print every quote, and only the vendor notice's address */

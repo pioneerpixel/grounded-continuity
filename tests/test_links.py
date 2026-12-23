@@ -37,7 +37,9 @@ def test_mailto_links_are_well_formed(site_dir):
     for page_path in site_dir.rglob("*.html"):
         for href in parse_file(page_path).attr_values("href"):
             if href.startswith("mailto:"):
-                assert href.count("@") == 1 and " " not in href
+                address = href[len("mailto:"):].split("?")[0]
+                assert address == "" and "?subject=" in href or address.count("@") == 1
+                assert " " not in href and href.count("?") <= 1
 
 
 def test_external_links_work(site_dir, site):
