@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent
 PACIFIC = ZoneInfo("America/Los_Angeles")
 MONTHS = ["January", "February", "March", "April", "May", "June", "July",
           "August", "September", "October", "November", "December"]
+VENDOR_PAGE_MIN = 3
 KIND_LABELS = {"stops_working": "Stops working", "support_ends": "Support ends"}
 
 
@@ -81,6 +82,20 @@ def fmt_date(s: str, with_note: bool = False) -> str:
         return fmt_day(d)
     text = f"{MONTHS[d.month - 1]} {d.year}"
     return f"{text} (no exact day given)" if with_note else text
+
+
+def time_tag(s: str, inner: str) -> str:
+    return f'<time datetime="{esc(s)}">{inner}</time>'
+
+
+def vendor_slug(vendor: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", vendor.lower()).strip("-")
+
+
+def vendor_pages(entries: list[dict]) -> list[str]:
+    """Vendors with enough entries for a page of their own; fewer would be too thin."""
+    names = [e["vendor"] for e in entries]
+    return sorted(v for v in set(names) if names.count(v) >= VENDOR_PAGE_MIN)
 
 
 def fmt_clock(t: str) -> str:
@@ -306,6 +321,15 @@ def json_ld(graph: list[dict]) -> str:
     return f'<script type="application/ld+json">{text}</script>'
 
 
+def breadcrumbs(site: dict, e: dict) -> list[tuple[str, str | None]]:
+    """(name, path) pairs; the last one is the page itself and has no path."""
+    crumbs: list[tuple[str, str | None]] = [("All deadlines", "/")]
+    if e["vendor"] in site.get("vendor_pages", []):
+        crumbs.append((e["vendor"], f"/vendors/{vendor_slug(e['vendor'])}/"))
+    crumbs.append((e.get("search_title") or e["title"], None))
+    return crumbs
+
+
 def home_ld(site: dict, entries: list[dict]) -> str:
     home = abs_url(site, "/")
     dataset = {
@@ -327,7 +351,7 @@ def home_ld(site: dict, entries: list[dict]) -> str:
 
 def entry_ld(site: dict, e: dict) -> str:
     url = abs_url(site, entry_path(e))
-    crumbs = [("All deadlines", abs_url(site, "/")), (e.get("search_title") or e["title"], url)]
+    crumbs = [(name, abs_url(site, path or entry_path(e))) for name, path in breadcrumbs(site, e)]
     page = {"@type": "WebPage", "name": entry_title(site, e), "url": url,
             "description": entry_description(e), "citation": source_urls(e)}
     if lastmod(e):
@@ -373,11 +397,26 @@ def render_sitemap(site: dict, pages: list[tuple[str, str | None]]) -> str:
     return "\n".join(out) + "\n"
 
 
-def shell(site: dict, today: date, title: str, description: str, body: str,
-          path: str | None = None, og_type: str = "website", ld: str = "") -> str:
+def corrections_line(site: dict) -> str:
     email = site["email"]
     mail = f'<a href="{charrefs("mailto:" + email)}">{charrefs(email)}</a>'
-    corrections = esc(site["corrections"]).replace("{email}", mail)
+    return esc(site["corrections"]).replace("{email}", mail)
+
+
+def site_nav(site: dict, path: str | None) -> str:
+    links = [("All deadlines", "/")]
+    links += [(v, f"/vendors/{vendor_slug(v)}/") for v in site.get("vendor_pages", [])]
+    links.append(("About", "/about/"))
+    items = ""
+    for name, href in links:
+        current = ' aria-current="page"' if href == path else ""
+        items += f'<li><a href="{href}"{current}>{esc(name)}</a></li>'
+    return f'<nav aria-label="Main"><ul>{items}</ul></nav>'
+
+
+def shell(site: dict, today: date, title: str, description: str, body: str,
+          path: str | None = None, og_type: str = "website", ld: str = "") -> str:
+    plain_url = f'\n<p class="print-url">{esc(abs_url(site, path))}</p>' if path else ""
     history = f'<a href="{esc(site["repo_url"])}/commits/main">full history</a>'
     about = esc(site["about"]).replace("full history", history)
     return f"""<!doctype html>
@@ -389,19 +428,21 @@ def shell(site: dict, today: date, title: str, description: str, body: str,
 <link rel="stylesheet" href="/style.css">{ld and chr(10) + ld}
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
 <p class="site-name"><a href="/">{esc(site["name"])}</a></p>
-<p class="tagline">{esc(site["tagline"])}</p>
+{site_nav(site, path)}
 </header>
-<main>
+<main id="main">
 {body}
 </main>
 <footer class="site-footer">
+<p>{esc(site["tagline"])}</p>
 <p>{esc(site["disclaimer"])}</p>
 <p>{about}</p>
-<p>{corrections}</p>
+<p>{corrections_line(site)}</p>
 <p>Data: <a href="/deadlines.json">deadlines.json</a></p>
-<p>Page last built on {fmt_day(today)}.</p>
+<p>Page last built on {fmt_day(today)}.</p>{plain_url}
 </footer>
 </body>
 </html>
@@ -410,56 +451,220 @@ def shell(site: dict, today: date, title: str, description: str, body: str,
 
 # ---------------------------------------------------------------- pages
 
-def home_row(e: dict, today: date, site: dict) -> str:
+def row_date(e: dict, passed: bool) -> str:
+    """The large date beside a row. Upcoming rows sit under a month heading that gives the year."""
+    d = parse_flexible(e["date"])
+    month = MONTHS[d.month - 1]
+    if len(e["date"]) == 10:
+        inner = f'<span class="month">{month[:3]}</span> <span class="day">{d.day}</span>'
+    else:
+        inner = f'<span class="whole">{month}</span> <span class="note">no exact day given</span>'
+    if passed:
+        inner += f' <span class="note">{d.year}</span>'
+    return f'<p class="date">{time_tag(e["date"], inner)}</p>'
+
+
+def home_row(e: dict, today: date) -> str:
     out = [f'<li data-id="{esc(e["id"])}" data-sort-date="{parse_flexible(e["date"]).isoformat()}" '
-           f'data-status="{status_of(e, today)}">']
-    out.append(f'<p class="date">{esc(fmt_date(e["date"], with_note=True))}</p>')
-    if e["time"]:
-        out.append(f'<p class="time">{esc(fmt_time_line(e, site))}</p>')
-    out.append(f'<h3><a href="/deadlines/{esc(e["id"])}/">{esc(e["title"])}</a></h3>')
-    out.append(f'<p class="meta">{esc(e["vendor"])} &middot; {esc(e["product"])}</p>')
-    labels = kind_label(e)
+           f'data-status="{status_of(e, today)}">',
+           row_date(e, is_passed(e, today)),
+           '<div class="what">',
+           f'<h3><a href="{esc(entry_path(e))}">{esc(e["title"])}</a></h3>',
+           f'<p class="summary">{esc(e.get("summary") or first_sentence(e["what_breaks"]))}</p>']
+    facts = f'{kind_label(e)} <span class="vendor">{esc(e["vendor"])}</span>'
+    n = len(e["other_dates"])
+    if n:
+        facts += f' <span class="more">+ {n} other date{"s" if n > 1 else ""}</span>'
     if e["source_url"] is None:
-        labels += ' <span class="tag" data-missing="source">Source not yet added</span>'
-    out.append(f'<p class="labels">{labels}</p>')
-    for od in e["other_dates"]:
-        out.append(f'<p class="also">Also: {esc(fmt_date(od["date"]))} for {esc(od["applies_to"])}</p>')
+        facts += ' <span class="tag" data-missing="source">Source not yet added</span>'
+    out.append(f'<p class="facts">{facts}</p>')
     if e["changes"]:
         out.append(f'<p class="changed">Changed {esc(fmt_day(parse_day(e["changes"][-1]["changed_on"])))}</p>')
-    out.append("</li>")
+    out.append("</div>\n</li>")
     return "\n".join(out)
 
 
-def render_home(site: dict, entries: list[dict], today: date) -> str:
+def month_groups(entries: list[dict]) -> list[tuple[date, list[dict]]]:
+    groups: dict[date, list[dict]] = {}
+    for e in entries:
+        groups.setdefault(parse_flexible(e["date"]).replace(day=1), []).append(e)
+    return list(groups.items())
+
+
+def deadline_lists(entries: list[dict], today: date) -> str:
+    """Jump links, then upcoming deadlines by month, then the ones already passed."""
     up, gone = ordered(entries, today)
 
-    def section(heading: str, sid: str, items: list[dict]) -> str:
-        if not items:
-            return f'<section>\n<h2>{heading}</h2>\n<p class="none">None right now.</p>\n</section>'
-        rows = "\n".join(home_row(e, today, site) for e in items)
-        return f'<section>\n<h2>{heading}</h2>\n<ol class="deadlines" id="{sid}">\n{rows}\n</ol>\n</section>'
+    def rows(items: list[dict]) -> str:
+        return '<ol class="deadlines">\n' + "\n".join(home_row(e, today) for e in items) + "\n</ol>"
 
+    jumps, sections, year = [], [], None
+    for month, items in month_groups(up):
+        name = MONTHS[month.month - 1]
+        anchor = f"m-{month:%Y-%m}"
+        short = name[:3] if month.year == year else f"{name[:3]} {month.year}"
+        year = month.year
+        jumps.append(f'<li><a href="#{anchor}">{short}</a></li>')
+        sections.append(f'<section>\n<h2 id="{anchor}">{name} {month.year}</h2>\n{rows(items)}\n</section>')
+    if not up:
+        sections.append('<section>\n<h2>Upcoming</h2>\n<p class="none">None right now.</p>\n</section>')
+    passed = rows(gone) if gone else '<p class="none">None right now.</p>'
+    sections.append(f'<section>\n<h2 id="passed">Already passed</h2>\n{passed}\n</section>')
+    nav = f'<nav class="jump" aria-label="Months"><ul>{"".join(jumps)}</ul></nav>\n' if jumps else ""
+    return nav + "\n".join(sections)
+
+
+def render_home(site: dict, entries: list[dict], today: date) -> str:
     body = (f'<h1>{esc(site["home_heading"])}</h1>\n'
             f'<p class="intro">{esc(site["home_intro"])}</p>\n'
-            + section("Upcoming", "upcoming", up) + "\n"
-            + section("Already passed", "passed", gone))
+            + deadline_lists(entries, today))
     return shell(site, today, site["home_title"], site["home_description"], body,
                  path="/", ld=home_ld(site, entries))
 
 
-def render_entry(site: dict, e: dict, today: date) -> str:
-    parts: list[str] = []
-    parts.append(f'<h1>{esc(e["title"])}</h1>')
-    parts.append(f'<p class="labels">{kind_label(e)}</p>')
+def render_vendor(site: dict, vendor: str, entries: list[dict], today: date) -> str:
+    title = f"{vendor} shutdown and end-of-support dates"
+    description = (f"Dates when {vendor} shuts something down or ends support, "
+                   f"each linked to {vendor}'s own notice.")
+    body = (f'<h1>{esc(title)}</h1>\n<p class="intro">{esc(description)}</p>\n'
+            + deadline_lists(entries, today))
+    return shell(site, today, title, description, body, path=f"/vendors/{vendor_slug(vendor)}/")
 
-    # date line
+
+def render_about(site: dict, today: date) -> str:
+    history = f'<a href="{esc(site["repo_url"])}/commits/main">public change history</a>'
+    body = f"""<h1>About this list</h1>
+<h2>What this is</h2>
+<p>{esc(site["name"])} is a free list of upcoming tech deadlines for small offices with no IT person, such as law, accounting, title, real estate and dental offices. Each entry is something a vendor is retiring or changing: it stops working, or its support ends.</p>
+<p>{esc(site["disclaimer"])}</p>
+<h2>How an entry gets on the list</h2>
+<ul>
+<li>The date comes from the vendor's own page. News articles, blogs, community forums and Q&amp;A pages don't count.</li>
+<li>The vendor's exact words are stored with the entry, with the page's address and the date we read it.</li>
+<li>Each entry with a source shows the date it was last checked against the vendor's page.</li>
+<li>Where the vendor's own pages give different dates, we list the earliest and say so.</li>
+<li>A fact we haven't found on a vendor page is left blank, not guessed.</li>
+</ul>
+<h2>What the two labels mean</h2>
+<dl class="labels-key">
+<dt><span class="kind kind-stops">{KIND_LABELS["stops_working"]}</span></dt>
+<dd>The vendor says something stops working or is removed.</dd>
+<dt><span class="kind kind-support">{KIND_LABELS["support_ends"]}</span></dt>
+<dd>The vendor says updates, security fixes or support stop. The product keeps running.</dd>
+</dl>
+<h2>How page views are counted</h2>
+<p>Cloudflare Web Analytics counts page views. It sets no cookies. It shows which pages are read and which sites link here, not who you are.</p>
+<h2>Corrections</h2>
+<p>{corrections_line(site)}</p>
+<h2>Data files</h2>
+<ul>
+<li><a href="/deadlines.json">deadlines.json</a>: every entry, with its quotes and sources.</li>
+<li><a href="/schema/entry.schema.json">entry.schema.json</a>: the format of an entry.</li>
+<li>Every change to an entry is in the {history}.</li>
+</ul>"""
+    return shell(site, today, f"About this list | {site['name']}",
+                 f"How an entry gets on the {site['name']} list, what the two labels mean, "
+                 "how page views are counted and where the data files are.",
+                 body, path="/about/")
+
+
+def key_facts(e: dict, today: date, site: dict) -> str:
+    def row(term: str, value: str, attrs: str = "") -> str:
+        return f"<div{attrs}><dt>{term}</dt><dd>{value}</dd></div>"
+
+    shown = esc(fmt_date(e["date"]))
+    if len(e["date"]) == 7:
+        shown += ' <span class="note">(no exact day given)</span>'
+    when = time_tag(e["date"], shown)
+    if is_passed(e, today):
+        when += '<p class="passed-note">This date has passed.</p>'
+    rows = [row("Date", when, ' class="when"')]
     if e["time"]:
-        date_line = fmt_time_line(e, site)
-    elif e["date_precision"] == "month":
-        date_line = f"{fmt_date(e['date'])}. No exact day given."
+        rows.append(row("Time", esc(fmt_time_line(e, site))))
+    rows.append(row("Kind", kind_label(e)))
+    rows.append(row("Product", esc(e["product"])))
+    if e["source_url"]:
+        text = e["source_title"] or f"Vendor notice on {host_of(e['source_url'])}"
+        notice = f'<a class="notice" href="{esc(e["source_url"])}">{esc(text)}</a>'
+        if e["source_last_updated"]:
+            notice += (f'<p class="updated">Vendor page last updated '
+                       f'{esc(fmt_day(parse_day(e["source_last_updated"])))}</p>')
     else:
-        date_line = fmt_date(e["date"])
-    parts.append(f'<p class="date-line">{esc(date_line)}</p>')
+        notice = ('<p class="missing" data-missing="source"><strong>Source link not yet added.</strong> '
+                  "This entry has not been linked to the vendor's notice yet.</p>")
+    rows.append(row("Vendor notice", notice, ' id="source"'))
+    if e["other_dates"]:
+        items = "".join(f'<li>{time_tag(od["date"], esc(fmt_date(od["date"])))}: {esc(od["applies_to"])}</li>'
+                        for od in e["other_dates"])
+        rows.append(row("Other dates", f"<ul>{items}</ul>"))
+    if e["source_url"] and e["last_checked"]:
+        rows.append(row("Last checked", esc(fmt_day(parse_day(e["last_checked"])))))
+    return '<dl class="key-facts">\n' + "\n".join(rows) + "\n</dl>"
+
+
+def vendor_words(e: dict) -> str:
+    """Quotes grouped by the page they came from, each page cited once."""
+    by_url: dict[str, list[dict]] = {}
+    for ev in e["evidence"]:
+        by_url.setdefault(ev["url"], []).append(ev)
+    out = ["<h2>In the vendor's words</h2>"]
+    for url, items in by_url.items():
+        out.append('<div class="source-group">')
+        # one quote can back several fields; show it once
+        first: dict[str, dict] = {}
+        for ev in items:
+            first.setdefault(ev["quote"], ev)
+        for ev in first.values():
+            reading = ('<p class="reading">(our reading, not a direct statement)</p>'
+                       if ev["status"] == "INFERRED" else "")
+            out.append(f'<blockquote><p>{esc(ev["quote"])}</p></blockquote>{reading}')
+        label = e["source_title"] if (e["source_title"] and url == e["source_url"]) else host_of(url)
+
+        def days(key: str) -> str:
+            found = sorted({ev[key] for ev in items if ev[key]})
+            return " and ".join(fmt_day(parse_day(d)) for d in found)
+
+        updated = days("page_last_updated")
+        when = f"page last updated {updated}, " if updated else ""
+        out.append(f'<p class="cite">From <a href="{esc(url)}">{esc(label)}</a>, {esc(when)}'
+                   f'retrieved {esc(days("retrieved_on"))}.</p>\n</div>')
+    return "\n".join(out)
+
+
+def onward_links(e: dict, entries: list[dict], today: date) -> str:
+    def link(other: dict) -> str:
+        return (f'<a href="{esc(entry_path(other))}">'
+                f'<span class="when">{esc(fmt_date(other["date"]))}</span> {esc(other["title"])}</a>')
+
+    out = []
+    up, _ = ordered(entries, today)
+    more = [o for o in up if o["vendor"] == e["vendor"] and o["id"] != e["id"]][:3]
+    if more:
+        items = "".join(f"<li>{link(o)}</li>" for o in more)
+        out.append(f'<section class="more-from">\n<h2>More from {esc(e["vendor"])}</h2>\n'
+                   f"<ul>{items}</ul>\n</section>")
+    by_date = sorted(entries, key=sort_key)
+    i = next(n for n, o in enumerate(by_date) if o["id"] == e["id"])
+    steps = []
+    for label, j in (("Previous deadline", i - 1), ("Next deadline", i + 1)):
+        if 0 <= j < len(by_date):
+            steps.append(f'<li><span class="step">{label}</span> {link(by_date[j])}</li>')
+    if steps:
+        out.append('<nav class="steps" aria-label="Previous and next deadline">'
+                   f'<ul>{"".join(steps)}</ul></nav>')
+    return "\n".join(out)
+
+
+def render_entry(site: dict, e: dict, entries: list[dict], today: date) -> str:
+    crumbs = "".join(
+        f'<li><a href="{esc(path)}">{esc(name)}</a></li>' if path
+        else f'<li aria-current="page">{esc(name)}</li>'
+        for name, path in breadcrumbs(site, e))
+    parts = [f'<nav class="breadcrumb" aria-label="Breadcrumb"><ol>{crumbs}</ol></nav>',
+             f'<h1>{esc(e["title"])}</h1>']
+    if e.get("summary"):
+        parts.append(f'<p class="lead">{esc(e["summary"])}</p>')
+    parts.append(key_facts(e, today, site))
     if e["date_as_stated"]:
         if e["source_url"]:
             parts.append(f'<p>{esc(e["vendor"])} says: "{esc(e["date_as_stated"])}"</p>')
@@ -467,10 +672,6 @@ def render_entry(site: dict, e: dict, today: date) -> str:
             parts.append(f'<p>Listed as "{esc(e["date_as_stated"])}" (not yet confirmed on a vendor page).</p>')
     if e["date_note"]:
         parts.append(f'<p class="date-note">{esc(e["date_note"])}</p>')
-    if is_passed(e, today):
-        parts.append('<p class="passed-note">This date has passed.</p>')
-    for od in e["other_dates"]:
-        parts.append(f'<p class="also">Also: {esc(fmt_date(od["date"]))} for {esc(od["applies_to"])}</p>')
 
     # changes
     for ch in e["changes"]:
@@ -494,38 +695,9 @@ def render_entry(site: dict, e: dict, today: date) -> str:
         parts.append('<p class="pending"><em>See the <a href="#source">vendor\'s notice</a> for the steps it recommends.</em></p>')
     parts.append(f'<p class="ask-it">{esc(site["ask_it_line"])}</p>')
 
-    # evidence
     if e["evidence"]:
-        parts.append("<h2>In the vendor's words</h2>")
-        shown = set()
-        for ev in e["evidence"]:
-            # one quote can back several fields; show it once
-            if (ev["quote"], ev["url"]) in shown:
-                continue
-            shown.add((ev["quote"], ev["url"]))
-            label = e["source_title"] if (e["source_title"] and ev["url"] == e["source_url"]) else host_of(ev["url"])
-            when = (f"page last updated {fmt_day(parse_day(ev['page_last_updated']))}, "
-                    if ev["page_last_updated"] else "")
-            reading = " (our reading, not a direct statement)" if ev["status"] == "INFERRED" else ""
-            parts.append(f'<blockquote><p>{esc(ev["quote"])}</p></blockquote>\n'
-                         f'<p class="cite">From <a href="{esc(ev["url"])}">{esc(label)}</a>, {when}'
-                         f'retrieved {esc(fmt_day(parse_day(ev["retrieved_on"])))}.{reading}</p>')
-
-    # source
-    src = ['<section id="source">', "<h2>Source</h2>"]
-    if e["source_url"]:
-        text = e["source_title"] or f"Vendor notice on {host_of(e['source_url'])}"
-        src.append(f'<p>Vendor notice: <a href="{esc(e["source_url"])}">{esc(text)}</a></p>')
-        if e["source_last_updated"]:
-            src.append(f'<p>Vendor page last updated: {esc(fmt_day(parse_day(e["source_last_updated"])))}</p>')
-        if e["last_checked"]:
-            src.append(f'<p>Last checked by us: {esc(fmt_day(parse_day(e["last_checked"])))}</p>')
-    else:
-        src.append('<p class="missing" data-missing="source"><strong>Source link not yet added.</strong> '
-                   'This entry has not been linked to the vendor\'s notice yet.</p>')
-    src.append("</section>")
-    parts.append("\n".join(src))
-    parts.append('<p class="back"><a href="/">&larr; All deadlines</a></p>')
+        parts.append(vendor_words(e))
+    parts.append(onward_links(e, entries, today))
 
     return shell(site, today, entry_title(site, e), entry_description(e), "\n".join(parts),
                  path=entry_path(e), og_type="article", ld=entry_ld(site, e))
@@ -558,9 +730,14 @@ def build_site(root: Path, out: Path, today: date) -> dict:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8", newline="\n")
 
+    site["vendor_pages"] = vendor_pages(entries)
     write("index.html", render_home(site, entries, today))
     for e in entries:
-        write(f"deadlines/{e['id']}/index.html", render_entry(site, e, today))
+        write(f"deadlines/{e['id']}/index.html", render_entry(site, e, entries, today))
+    by_vendor = {v: [e for e in entries if e["vendor"] == v] for v in site["vendor_pages"]}
+    for vendor, items in by_vendor.items():
+        write(f"vendors/{vendor_slug(vendor)}/index.html", render_vendor(site, vendor, items, today))
+    write("about/index.html", render_about(site, today))
     write("404.html", render_404(site, today))
     shutil.copyfile(root / "static" / "style.css", out / "style.css")
     published = [dict(e, status=status_of(e, today)) for e in up + gone]
@@ -572,6 +749,8 @@ def build_site(root: Path, out: Path, today: date) -> dict:
     schema["$id"] = abs_url(site, "/schema/entry.schema.json")
     write("schema/entry.schema.json", json.dumps(schema, indent=2, ensure_ascii=False) + "\n")
     pages = [("/", latest_mod(entries))] + [(entry_path(e), lastmod(e)) for e in up + gone]
+    pages += [(f"/vendors/{vendor_slug(v)}/", latest_mod(items)) for v, items in by_vendor.items()]
+    pages.append(("/about/", None))
     write("sitemap.xml", render_sitemap(site, pages))
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {abs_url(site, '/sitemap.xml')}\n")
     write("_redirects", "/deadlines / 301\n/deadlines/ / 301\n")

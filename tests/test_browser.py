@@ -10,8 +10,9 @@ import pytest
 from conftest import ROOT
 
 ENTRY_IDS = sorted(p.stem for p in (ROOT / "entries").glob("*.json"))
-URLS = ["/"] + [f"/deadlines/{i}/" for i in ENTRY_IDS]
-WIDTHS = [375, 1280]
+ENTRY_URLS = [f"/deadlines/{i}/" for i in ENTRY_IDS]
+URLS = ["/"] + ENTRY_URLS + ["/vendors/microsoft/", "/about/"]
+WIDTHS = [320, 375, 1280]
 
 
 def free_port() -> int:
@@ -66,10 +67,39 @@ def test_page_loads_cleanly(page, server, path, width):
     assert errors == []
     assert hosts <= {f"127.0.0.1:{port}"}, hosts
     assert page.locator("h1, h2").first.is_visible()
-    if width == 375:
+    if width < 640:
         overflow = page.evaluate(
             "document.documentElement.scrollWidth - document.documentElement.clientWidth")
         assert overflow <= 0, f"page scrolls sideways by {overflow}px"
+
+
+def use_wide_font(page):
+    """System fonts differ by device; check positions with a wide one (Linux CI's default is similar)."""
+    page.add_style_tag(content="body { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }")
+
+
+def test_first_deadline_is_near_the_top_on_a_phone(page, server):
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(server[0] + "/")
+    use_wide_font(page)
+    assert page.locator("ol.deadlines li").first.bounding_box()["y"] <= 420
+
+
+@pytest.mark.parametrize("path", ENTRY_URLS)
+def test_vendor_link_needs_no_scrolling_on_a_phone(page, server, path):
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(server[0] + path)
+    use_wide_font(page)
+    box = page.locator("#source a.notice").bounding_box()
+    assert box["y"] + box["height"] <= 812, box
+
+
+@pytest.mark.parametrize("path", ["/", ENTRY_URLS[0], "/vendors/microsoft/"])
+def test_navigation_targets_are_tall_enough(page, server, path):
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(server[0] + path)
+    for link in page.locator("nav a, a.notice").all():
+        assert link.bounding_box()["height"] >= 44, link.inner_text()
 
 
 def test_missing_source_mark_is_visible(page, sourceless_server, sourceless):
@@ -88,7 +118,7 @@ def test_missing_source_mark_is_visible(page, sourceless_server, sourceless):
 
 def test_footer_email_link(page, server):
     base, _ = server
-    for path in URLS[:2]:
+    for path in URLS[:2]:  # home and one entry
         page.goto(base + path)
         link = page.locator('footer a[href^="mailto:"]')
         assert link.get_attribute("href") == "mailto:groundedcontinuity@protonmail.com"

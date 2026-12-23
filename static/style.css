@@ -30,85 +30,135 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
-header, main, footer { max-width: 40em; margin: 0 auto; }
+header, main, footer { max-width: 40rem; margin: 0 auto; }
+main { overflow-wrap: anywhere; }
 
-a { color: var(--link); text-decoration: underline; }
+a { color: var(--link); text-decoration: underline; text-underline-offset: 0.15em; }
 a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
-.site-header { padding: 1.25rem 0 0.75rem; border-bottom: 2px solid var(--border); }
-.site-name { margin: 0; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.site-name a { color: var(--text); }
-.tagline { margin: 0.35rem 0 0; color: var(--muted); font-size: 0.95rem; }
-
-h1 { font-size: 1.6rem; line-height: 1.25; margin: 1.5rem 0 0.5rem; }
-h2 { font-size: 1.25rem; margin: 1.75rem 0 0.5rem; }
-h3 { font-size: 1.1rem; line-height: 1.3; margin: 0.15rem 0 0.25rem; }
+h1 { font-size: 1.5rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; margin: 0.75rem 0 0.4rem; text-wrap: balance; }
+h2 { font-size: 1.25rem; line-height: 1.25; margin: 2rem 0 0.5rem; }
+h3 { font-size: 1.1rem; line-height: 1.3; margin: 0; text-wrap: balance; }
 p { margin: 0.5rem 0; }
+ul, ol { padding-left: 1.2rem; }
 
-.intro { margin-top: 1.25rem; }
+.skip { position: absolute; left: -999rem; }
+.skip:focus { position: static; display: inline-block; padding: 0.6rem 0; }
 
-ol.deadlines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
-ol.deadlines li { padding: 0.9rem 0; border-bottom: 1px solid var(--border); break-inside: avoid; }
-ol.deadlines p { margin: 0.15rem 0; }
-.date { font-weight: 700; }
-.meta, .also, .changed { color: var(--muted); font-size: 0.95rem; }
+.site-header { padding-top: 0.75rem; border-bottom: 4px solid var(--border); }
+.site-name { margin: 0; font-size: 1rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.site-name a { color: var(--text); text-decoration: none; }
 
+/* Rows of links: nav and month jumps, with 44px targets. */
+.site-header ul, .jump ul { display: flex; flex-wrap: wrap; column-gap: 1.25rem; list-style: none; margin: 0; padding: 0; }
+.site-header li a, .jump a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+.jump ul { column-gap: 0.5rem; }
+.site-header [aria-current] { color: var(--text); font-weight: 700; text-decoration-thickness: 3px; }
+
+.intro, .lead { margin-top: 0; }
+.jump + section h2 { margin-top: 1rem; }
+.lead { font-size: 1.05rem; }
+
+/* The date: large figures under a heavy bar, like a posted notice. */
+ol.deadlines { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--border); }
+ol.deadlines li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem 1.25rem; padding: 0.9rem 0 1.1rem; border-bottom: 1px solid var(--border); break-inside: avoid; }
+ol.deadlines p { margin: 0.25rem 0 0; }
+ol.deadlines .date { margin: 0; font-variant-numeric: tabular-nums; font-weight: 800; line-height: 1; }
+.date time { display: inline-block; border-top: 6px solid var(--border); padding-top: 0.3rem; min-width: 4.5rem; }
+.date .month, .date .day, .date .whole { font-size: 1.6rem; letter-spacing: -0.02em; }
+.date .note { font-size: 0.8rem; font-weight: 400; }
+@media (min-width: 640px) {
+  ol.deadlines li { grid-template-columns: 6.5rem minmax(0, 1fr); }
+  .date time { display: block; }
+  .date time span { display: block; }
+  .date .month { font-size: 1.05rem; }
+  .date .day { font-size: 2.6rem; }
+  .date .whole { font-size: 1.15rem; }
+  .date .note { margin-top: 0.25rem; line-height: 1.25; }
+}
+ol.deadlines .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; margin-top: 0.5rem; }
+.facts, .changed { color: var(--muted); font-size: 0.9rem; }
+
+/* "Stops working" is solid, "Support ends" is outlined: no color needed to tell them apart. */
 .kind, .tag {
   display: inline-block;
   padding: 0 0.5em;
   border: 2px solid var(--border);
-  border-radius: 0.25em;
   font-size: 0.85rem;
   font-weight: 700;
+  color: var(--text);
 }
+.kind-stops { background: var(--text); color: var(--bg); border-color: var(--text); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .tag { background: var(--warn-bg); }
 
-.date-line { font-size: 1.15rem; font-weight: 700; }
+.breadcrumb ol { display: flex; flex-wrap: wrap; column-gap: 0.5rem; list-style: none; margin: 0; padding: 0; font-size: 0.9rem; }
+.breadcrumb li { display: inline-flex; align-items: center; min-height: 44px; }
+.breadcrumb li + li::before { content: "\203a"; margin-right: 0.5rem; color: var(--muted); }
+.breadcrumb li:last-child { flex: 1 1 8rem; min-width: 0; line-height: 1.3; padding: 0.3rem 0; }
+.breadcrumb a { display: inline-flex; align-items: center; min-height: 44px; }
+.breadcrumb [aria-current] { color: var(--muted); }
+.breadcrumb + h1 { margin-top: 0.25rem; }
+
+.key-facts { margin: 0.75rem 0 1rem; border-top: 6px solid var(--border); border-bottom: 2px solid var(--border); }
+.key-facts > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0 0.75rem; padding: 0.3rem 0; }
+.key-facts > div + div { border-top: 1px solid var(--border); }
+.key-facts dt { color: var(--muted); font-size: 0.9rem; }
+.key-facts dd { margin: 0; }
+.key-facts ul { margin: 0; padding: 0; list-style: none; }
+.key-facts li + li { margin-top: 0.25rem; }
+.key-facts p { margin: 0.15rem 0 0; }
+.when time { font-size: 1.35rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.when .note { font-size: 0.9rem; font-weight: 400; }
+.notice { display: flex; align-items: center; min-height: 44px; font-weight: 700; line-height: 1.35; }
+.updated { color: var(--muted); font-size: 0.85rem; }
+
+/* Phones: keep the vendor's notice on the first screen, whatever the system font. */
+@media (max-width: 639px) {
+  .lead { font-size: 1rem; line-height: 1.4; }
+  .key-facts > div { grid-template-columns: 5rem minmax(0, 1fr); }
+  .key-facts > #source { grid-template-columns: minmax(0, 1fr); }
+}
+
 .date-note, .passed-note { font-size: 0.95rem; }
 .passed-note { font-weight: 700; }
 
-.change, .missing {
-  border: 2px solid var(--border);
-  padding: 0.5rem 0.9rem;
-  margin: 1rem 0;
-  background: var(--soft);
-  break-inside: avoid;
-}
+.change, .missing { border: 2px solid var(--border); padding: 0.5rem 0.9rem; margin: 1rem 0; background: var(--soft); break-inside: avoid; }
 .missing { background: var(--warn-bg); }
 
 .ask-it { padding-left: 0.75rem; border-left: 4px solid var(--border); }
 
-blockquote {
-  margin: 1rem 0 0.2rem;
-  padding: 0.1rem 0 0.1rem 0.9rem;
-  border-left: 4px solid var(--border);
-  break-inside: avoid;
-}
+.source-group { margin-bottom: 1.5rem; }
+blockquote { margin: 0.75rem 0 0; padding: 0.1rem 0 0.1rem 0.9rem; border-left: 4px solid var(--border); break-inside: avoid; }
 blockquote p { margin: 0.25rem 0; }
-.cite { margin-top: 0; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.cite, .reading { color: var(--muted); font-size: 0.9rem; }
 
-.back { margin-top: 2rem; }
+.labels-key dt { margin-top: 0.75rem; }
+.labels-key dd { margin: 0.25rem 0 0; }
 
-.site-footer {
-  margin-top: 3rem;
-  padding-top: 1rem;
-  border-top: 2px solid var(--border);
-  color: var(--muted);
-  font-size: 0.9rem;
-}
+.more-from ul, .steps ul { list-style: none; margin: 0; padding: 0; }
+.more-from li a, .steps li a { display: block; min-height: 44px; padding: 0.5rem 0; }
+.more-from li, .steps li { border-bottom: 1px solid var(--border); }
+.more-from ul { border-top: 1px solid var(--border); }
+.more-from .when, .steps .when { display: block; color: var(--text); font-weight: 800; }
+.steps { margin-top: 2rem; border-top: 2px solid var(--border); }
+.step { display: block; margin-top: 0.5rem; color: var(--muted); font-size: 0.9rem; }
+
+.back a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.site-footer { margin-top: 3rem; padding-top: 1rem; border-top: 4px solid var(--border); color: var(--muted); font-size: 0.9rem; }
 .site-footer p { margin: 0.4rem 0; }
-
-main { overflow-wrap: anywhere; }
+.print-url { display: none; }
 
 @media print {
+  :root { --bg: #fff; --text: #000; --muted: #222; --link: #000; --border: #000; --soft: #fff; --warn-bg: #fff; }
   html { font-size: 12pt; }
-  body { background: #fff; color: #000; padding: 0; }
-  a { color: #000; }
-  main a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; overflow-wrap: anywhere; }
-  a[href^="mailto:"]::after, a[href^="/"]::after { content: none; }
-  .tag, .change, .missing { background: #fff; }
+  body { padding: 0; }
+  .skip, .site-header nav, .jump, .steps, .more-from { display: none; }
+  .print-url { display: block; }
+  .notice { display: block; min-height: 0; }
+  main a[href^="http"]::after { content: " (" attr(href) ")"; font-weight: 400; font-size: 0.85em; overflow-wrap: anywhere; }
   h1, h2, h3 { break-after: avoid; }
 }
