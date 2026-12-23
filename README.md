@@ -29,6 +29,10 @@ Each part of an entry page links to the vendor's page at the exact words behind 
 - `/feed.xml` is an Atom feed, newest changes first.
 - Entry pages have "Add to calendar" and a ready-made email to send on. The corrections link opens an email that names the page.
 
+## Measuring traffic
+
+Cloudflare Web Analytics is the only analytics tool. It tells sources apart by tagged links and referrers.
+
 ### Tagged links
 
 A link into the site from elsewhere is built by `tagged_url` in `build.py`, and carries its source twice: in the path, which Cloudflare Web Analytics records, and in UTM values, which other tools can read. `_redirects` serves `/via/<source>/...` as the real page, and the page's canonical address stays untagged. The path must end in `/`, or Pages redirects and the tag is lost.
@@ -49,6 +53,24 @@ python tools/utm.py /deadlines/<id>/ --source reddit-msp --medium social --campa
 ```
 
 The source is where the link sits and the campaign is why it was posted. Cloudflare shows only the source, so two posts that need separate counts need separate sources. In Git Bash, put `MSYS_NO_PATHCONV=1` first, or the path is turned into a Windows one.
+
+### Weekly report
+
+```
+python tools/traffic.py --csv traffic.csv      # the last 7 whole days, and today so far
+python tools/traffic.py --days 28              # longer spans are asked for a week at a time
+```
+
+It needs two environment variables: `CLOUDFLARE_API_TOKEN`, a token with only Account Analytics: Read, and `CLOUDFLARE_ACCOUNT_ID`. Neither belongs in the repository. It prints where visits started, which page each source brought people to, pages read, what people opened next, and devices and countries. Days are UTC.
+
+Cloudflare keeps about six months, so the CSV is the long-term record. Running again replaces the dates it fetches and keeps the rest. Files named `traffic*.csv` are git-ignored; don't publish the figures.
+
+### What it can't tell you
+
+- Cloudflare never shows the UTM values, only the `/via/` source.
+- It can't see clicks on vendor links, calendar files or email links, and ad blockers hide some visits.
+- Someone who copies a tagged address passes the tag on.
+- Google doesn't pass on what people searched for. That is only in Search Console, which also reports AI Overviews and AI Mode. Bing Webmaster Tools reports Copilot citations.
 
 ## Data format
 
