@@ -1,0 +1,80 @@
+{
+  "id": "filecabinet-cs-support-ends",
+  "title": "FileCabinet CS: updates and support end",
+  "kind": "support_ends",
+  "vendor": "Thomson Reuters",
+  "product": "FileCabinet CS",
+  "date": "2027-12-31",
+  "date_precision": "day",
+  "date_as_stated": null,
+  "date_note": null,
+  "time": null,
+  "time_zone": null,
+  "other_dates": [],
+  "what_breaks": "Thomson Reuters stops providing updates and support for FileCabinet CS after December 31, 2027. It says existing documents may still open, print and export after that, but it can't guarantee permanent access.",
+  "who_is_affected": "Offices with FileCabinet CS installed on their own computers. Thomson Reuters says people who use it through Virtual Office lose access when the application automatically updates to the next version.",
+  "what_to_do": "Thomson Reuters' page recommends moving data to another document management system before December 31, 2027. It also recommends storing documents in formats that will stay accessible after future system updates.",
+  "source_url": "https://www.thomsonreuters.com/en-us/help/filecabinet-cs/miscellaneous/expired-license-available-functionality",
+  "source_title": "FileCabinet CS functionality with expired licenses",
+  "source_last_updated": null,
+  "last_checked": "2026-12-22",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "Our support team is available to help with any issues or questions though December 31, 2027.",
+      "url": "https://www.thomsonreuters.com/en-us/help/filecabinet-cs/miscellaneous/expired-license-available-functionality",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "After December 31, 2027 We’ll no longer provide updates or support for FileCabinet CS.",
+      "url": "https://www.thomsonreuters.com/en-us/help/filecabinet-cs/miscellaneous/expired-license-available-functionality",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "While you may still be able to view, print, backup, restore, send to file, and send to email existing documents, we can't guarantee perpetual access due to potential technological changes.",
+      "url": "https://www.thomsonreuters.com/en-us/help/filecabinet-cs/miscellaneous/expired-license-available-functionality",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "The following information applies to local installations of the application.",
+      "url": "https://www.thomsonreuters.com/en-us/help/filecabinet-cs/miscellaneous/expired-license-available-functionality",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "If you currently use FileCabinet CS through Virtual Office, you'll lose access when the application automatically updates to the next version.",
+      "url": "https://www.thomsonreuters.com/en-us/help/filecabinet-cs/miscellaneous/expired-license-available-functionality",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Migrating your data to an alternative document management system before December 31, 2027.",
+      "url": "https://www.thomsonreuters.com/en-us/help/filecabinet-cs/miscellaneous/expired-license-available-functionality",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "storing your documents in formats that will remain accessible regardless of future system updates.",
+      "url": "https://www.thomsonreuters.com/en-us/help/filecabinet-cs/miscellaneous/expired-license-available-functionality",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": []
+}
