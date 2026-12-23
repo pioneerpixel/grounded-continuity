@@ -1,0 +1,72 @@
+{
+  "id": "verizon-email-to-text-shutdown",
+  "title": "Verizon: email-to-text (vtext.com and vzwpix.com) shut down",
+  "kind": "stops_working",
+  "vendor": "Verizon",
+  "product": "Email-to-text (vtext.com and vzwpix.com)",
+  "date": "2027-03-31",
+  "date_precision": "day",
+  "date_as_stated": "We anticipate this process will be completed by 03/31/2027",
+  "date_note": "Verizon has already begun the shutdown. It says some senders may lose access before March 31, 2027.",
+  "time": null,
+  "time_zone": null,
+  "other_dates": [],
+  "what_breaks": "Verizon is shutting down its legacy email-to-text feature. Once the shutdown is complete, no one will be able to send texts by email to Vtext.com or VZWPix.com addresses.",
+  "who_is_affected": "Anyone, or any device or program, that sends texts by email to a Vtext.com or VZWPix.com address.",
+  "what_to_do": "Verizon's notice says its Enterprise Messaging (EMAG) may be a simple replacement for commercial or public sector organizations that want to keep using email-to-text. It says to contact a Verizon sales rep or call the number on the Verizon Business SMS Solutions webpage.",
+  "source_url": "https://www.verizon.com/support/vtext-vzwpix-shutdown/",
+  "source_title": "Notice to Customers: Shutdown of email to Vtext and VZWPix | Verizon Support",
+  "source_last_updated": null,
+  "last_checked": "2026-12-22",
+  "evidence": [
+    {
+      "field": "date",
+      "quote": "We anticipate this process will be completed by 03/31/2027, although some senders may lose access to legacy email-to-text prior to that date.",
+      "url": "https://www.verizon.com/support/vtext-vzwpix-shutdown/",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Verizon has begun the process of shutting down its legacy email-to-text functionality.",
+      "url": "https://www.verizon.com/support/vtext-vzwpix-shutdown/",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "As of the completion of the shutdown, no one will be able to send texts via emails to Vtext.com or VZWPix.com.",
+      "url": "https://www.verizon.com/support/vtext-vzwpix-shutdown/",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "no one will be able to send texts via emails to Vtext.com or VZWPix.com.",
+      "url": "https://www.verizon.com/support/vtext-vzwpix-shutdown/",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "If you are a commercial or public sector organization and wish to continue using email-to-text going forward, Verizon's Enterprise Messaging (EMAG) may be a simple replacement.",
+      "url": "https://www.verizon.com/support/vtext-vzwpix-shutdown/",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Contact your Verizon Sales Rep or the number on the Verizon Business SMS Solutions webpage for more information.",
+      "url": "https://www.verizon.com/support/vtext-vzwpix-shutdown/",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    }
+  ],
+  "changes": []
+}
