@@ -25,7 +25,7 @@
   "source_url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
   "source_title": "Windows Server 2016 - Microsoft Lifecycle | Microsoft Learn",
   "source_last_updated": null,
-  "last_checked": "2026-12-17",
+  "last_checked": "2026-12-23",
   "evidence": [
     {
       "field": "date",
@@ -101,19 +101,21 @@
     },
     {
       "field": "what_breaks",
-      "quote": "The January 2027 Windows security update will be the last update provided during extended support.",
-      "url": "https://learn.microsoft.com/en-us/windows/release-health/status-windows-10-1607-and-windows-server-2016",
+      "quote": "On January 13, 2027, all editions of Windows Server 2016 will reach the end of extended support. The January 2027 Windows security update will be the last update provided during extended support.",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/windows-message-center",
       "page_last_updated": null,
-      "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261217232940/https://learn.microsoft.com/en-us/windows/release-health/windows-message-center"
     },
     {
       "field": "who_is_affected",
-      "quote": "all editions of Windows Server 2016: Datacenter, Essentials, MultiPoint Premium and Standard",
-      "url": "https://learn.microsoft.com/en-us/windows/release-health/status-windows-10-1607-and-windows-server-2016",
+      "quote": "This applies to the following editions: Datacenter, Essentials, MultiPoint Premium, Standard",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
       "page_last_updated": null,
-      "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261218123740/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016"
     },
     {
       "field": "who_is_affected",
@@ -125,11 +127,12 @@
     },
     {
       "field": "what_to_do",
-      "quote": "plan to upgrade to Windows Server 2025.",
-      "url": "https://learn.microsoft.com/en-us/windows/release-health/status-windows-10-1607-and-windows-server-2016",
+      "quote": "To help keep your environment protected and supported, plan to upgrade to Windows Server 2025.",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/windows-message-center",
       "page_last_updated": null,
-      "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261217232940/https://learn.microsoft.com/en-us/windows/release-health/windows-message-center"
     }
   ],
   "changes": []
