@@ -15,7 +15,10 @@
     "support.google.com",
     "workspaceupdates.googleblog.com",
     "blog.google",
-    "workspace.google.com"
+    "workspace.google.com",
+    "irs.gov",
+    "www.verizon.com",
+    "www.thomsonreuters.com"
   ],
   "excluded_url_patterns": [
     "^learn\\.microsoft\\.com/([^/]+/)?answers/",
