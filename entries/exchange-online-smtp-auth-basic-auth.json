@@ -1,6 +1,8 @@
 {
   "id": "exchange-online-smtp-auth-basic-auth",
   "title": "Exchange Online: basic authentication for SMTP AUTH turned off by default",
+  "search_title": "SMTP AUTH basic authentication disabled",
+  "summary": "Basic authentication for SMTP AUTH goes off by default. Multifunction devices, apps and email programs use SMTP AUTH to send email through Exchange Online.",
   "kind": "stops_working",
   "vendor": "Microsoft",
   "product": "Exchange Online",

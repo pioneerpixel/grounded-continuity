@@ -40,11 +40,12 @@ def test_mailto_links_are_well_formed(site_dir):
                 assert href.count("@") == 1 and " " not in href
 
 
-def test_external_links_work(site_dir):
+def test_external_links_work(site_dir, site):
     urls = set()
     for page_path in site_dir.rglob("*.html"):
         urls.update(h for h in parse_file(page_path).attr_values("href") if h.startswith("http"))
-    urls = sorted(urls)
+    # our own pages may not be published yet
+    urls = sorted(u for u in urls if not u.startswith(site["base_url"] + "/"))
     assert urls
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(check, urls))

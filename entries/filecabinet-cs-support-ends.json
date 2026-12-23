@@ -1,6 +1,8 @@
 {
   "id": "filecabinet-cs-support-ends",
   "title": "FileCabinet CS: updates and support end",
+  "search_title": "FileCabinet CS end of support",
+  "summary": "Thomson Reuters stops updates and support. It says existing documents may still open, print and export, but it can't guarantee permanent access.",
   "kind": "support_ends",
   "vendor": "Thomson Reuters",
   "product": "FileCabinet CS",

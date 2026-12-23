@@ -258,18 +258,135 @@ def kind_label(entry: dict) -> str:
     return f'<span class="kind {cls}">{KIND_LABELS[entry["kind"]]}</span>'
 
 
-def shell(site: dict, today: date, title: str, description: str, body: str) -> str:
+# ---------------------------------------------------------------- search
+
+def abs_url(site: dict, path: str) -> str:
+    """Every absolute URL comes from base_url, so a new domain is a one-line change."""
+    return site["base_url"].rstrip("/") + path
+
+
+def entry_path(entry: dict) -> str:
+    return f"/deadlines/{entry['id']}/"
+
+
+def entry_title(site: dict, e: dict) -> str:
+    """The date comes from the data, so the title can't drift from it."""
+    if e.get("search_title"):
+        return f"{e['search_title']}: {fmt_date(e['date'])}"
+    return f"{e['title']} | {site['name']}"
+
+
+def entry_description(e: dict) -> str:
+    if e.get("summary"):
+        return f"{fmt_date(e['date'])}. {e['summary']}"
+    return first_sentence(e["what_breaks"])
+
+
+def lastmod(entry: dict) -> str | None:
+    """When the entry's content last changed, from its own data, never the build date."""
+    days = [ev["retrieved_on"] for ev in entry["evidence"]]
+    days += [ch["changed_on"] for ch in entry["changes"]]
+    return max(days, default=None)
+
+
+def latest_mod(entries: list[dict]) -> str | None:
+    return max(filter(None, map(lastmod, entries)), default=None)
+
+
+def source_urls(entry: dict) -> list[str]:
+    urls = [entry["source_url"]]
+    urls += [ev["url"] for ev in entry["evidence"]]
+    urls += [ch["source_url"] for ch in entry["changes"]]
+    return list(dict.fromkeys(u for u in urls if u))
+
+
+def json_ld(graph: list[dict]) -> str:
+    text = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
+    text = text.replace("<", "\\u003c")  # nothing inside can close the script element
+    return f'<script type="application/ld+json">{text}</script>'
+
+
+def home_ld(site: dict, entries: list[dict]) -> str:
+    home = abs_url(site, "/")
+    dataset = {
+        "@type": "Dataset",
+        "name": f"{site['name']} deadlines",
+        "description": site["home_description"],
+        "url": home,
+        "creator": {"@type": "Organization", "name": site["name"], "url": home},
+        "distribution": {"@type": "DataDownload", "encodingFormat": "application/json",
+                         "contentUrl": abs_url(site, "/deadlines.json")},
+    }
+    if latest_mod(entries):
+        dataset["dateModified"] = latest_mod(entries)
+    if site["data_license_url"]:
+        dataset["license"] = site["data_license_url"]
+    return json_ld([{"@type": "WebSite", "name": site["name"], "url": home,
+                     "description": site["home_description"]}, dataset])
+
+
+def entry_ld(site: dict, e: dict) -> str:
+    url = abs_url(site, entry_path(e))
+    crumbs = [("All deadlines", abs_url(site, "/")), (e.get("search_title") or e["title"], url)]
+    page = {"@type": "WebPage", "name": entry_title(site, e), "url": url,
+            "description": entry_description(e), "citation": source_urls(e)}
+    if lastmod(e):
+        page["dateModified"] = lastmod(e)
+    return json_ld([
+        {"@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": name, "item": item}
+            for i, (name, item) in enumerate(crumbs, 1)]},
+        page])
+
+
+def head_tags(site: dict, title: str, description: str, path: str | None, og_type: str) -> str:
+    """Canonical, Open Graph and icon tags. path=None means the page is not to be indexed."""
+    tags = [f'<title>{esc(title)}</title>',
+            f'<meta name="description" content="{esc(description)}">']
+    if path is None:
+        tags.append('<meta name="robots" content="noindex">')
+    else:
+        tags.append(f'<link rel="canonical" href="{esc(abs_url(site, path))}">')
+    og = [("og:site_name", site["name"]), ("og:title", title),
+          ("og:description", description), ("og:type", og_type),
+          ("og:image", abs_url(site, "/og.png"))]
+    if path is not None:
+        og.append(("og:url", abs_url(site, path)))
+    tags += [f'<meta property="{k}" content="{esc(v)}">' for k, v in og]
+    tags += ['<meta name="twitter:card" content="summary_large_image">',
+             '<meta name="color-scheme" content="light dark">']
+    for engine, meta in (("google", "google-site-verification"), ("bing", "msvalidate.01")):
+        if site["verification"].get(engine):
+            tags.append(f'<meta name="{meta}" content="{esc(site["verification"][engine])}">')
+    tags += ['<link rel="icon" href="/favicon.ico" sizes="48x48">',
+             '<link rel="apple-touch-icon" href="/apple-touch-icon.png">']
+    return "\n".join(tags)
+
+
+def render_sitemap(site: dict, pages: list[tuple[str, str | None]]) -> str:
+    out = ['<?xml version="1.0" encoding="UTF-8"?>',
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for path, mod in pages:
+        stamp = f"<lastmod>{mod}</lastmod>" if mod else ""
+        out.append(f"<url><loc>{esc(abs_url(site, path))}</loc>{stamp}</url>")
+    out.append("</urlset>")
+    return "\n".join(out) + "\n"
+
+
+def shell(site: dict, today: date, title: str, description: str, body: str,
+          path: str | None = None, og_type: str = "website", ld: str = "") -> str:
     email = site["email"]
     mail = f'<a href="{charrefs("mailto:" + email)}">{charrefs(email)}</a>'
     corrections = esc(site["corrections"]).replace("{email}", mail)
+    history = f'<a href="{esc(site["repo_url"])}/commits/main">full history</a>'
+    about = esc(site["about"]).replace("full history", history)
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(title)}</title>
-<meta name="description" content="{esc(description)}">
-<link rel="stylesheet" href="/style.css">
+{head_tags(site, title, description, path, og_type)}
+<link rel="stylesheet" href="/style.css">{ld and chr(10) + ld}
 </head>
 <body>
 <header class="site-header">
@@ -281,7 +398,7 @@ def shell(site: dict, today: date, title: str, description: str, body: str) -> s
 </main>
 <footer class="site-footer">
 <p>{esc(site["disclaimer"])}</p>
-<p>{esc(site["about"])}</p>
+<p>{about}</p>
 <p>{corrections}</p>
 <p>Data: <a href="/deadlines.json">deadlines.json</a></p>
 <p>Page last built on {fmt_day(today)}.</p>
@@ -326,7 +443,8 @@ def render_home(site: dict, entries: list[dict], today: date) -> str:
             f'<p class="intro">{esc(site["home_intro"])}</p>\n'
             + section("Upcoming", "upcoming", up) + "\n"
             + section("Already passed", "passed", gone))
-    return shell(site, today, site["name"], site["tagline"], body)
+    return shell(site, today, site["home_title"], site["home_description"], body,
+                 path="/", ld=home_ld(site, entries))
 
 
 def render_entry(site: dict, e: dict, today: date) -> str:
@@ -409,8 +527,8 @@ def render_entry(site: dict, e: dict, today: date) -> str:
     parts.append("\n".join(src))
     parts.append('<p class="back"><a href="/">&larr; All deadlines</a></p>')
 
-    return shell(site, today, f"{e['title']} | {site['name']}", first_sentence(e["what_breaks"]),
-                 "\n".join(parts))
+    return shell(site, today, entry_title(site, e), entry_description(e), "\n".join(parts),
+                 path=entry_path(e), og_type="article", ld=entry_ld(site, e))
 
 
 def render_404(site: dict, today: date) -> str:
@@ -450,7 +568,15 @@ def build_site(root: Path, out: Path, today: date) -> dict:
         {"schema_version": "1", "generated_on": today.isoformat(), "site": site["name"],
          "entries": published}, indent=2, ensure_ascii=False) + "\n")
     (out / "schema").mkdir()
-    shutil.copyfile(root / "schema" / "entry.schema.json", out / "schema" / "entry.schema.json")
+    schema = load_schema(root)
+    schema["$id"] = abs_url(site, "/schema/entry.schema.json")
+    write("schema/entry.schema.json", json.dumps(schema, indent=2, ensure_ascii=False) + "\n")
+    pages = [("/", latest_mod(entries))] + [(entry_path(e), lastmod(e)) for e in up + gone]
+    write("sitemap.xml", render_sitemap(site, pages))
+    write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {abs_url(site, '/sitemap.xml')}\n")
+    write("_redirects", "/deadlines / 301\n/deadlines/ / 301\n")
+    for image in ("favicon.ico", "apple-touch-icon.png", "og.png"):
+        shutil.copyfile(root / "static" / image, out / image)
     return {"total": len(entries), "upcoming": len(up), "passed": len(gone)}
 
 

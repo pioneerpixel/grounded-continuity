@@ -1,6 +1,8 @@
 {
   "id": "irs-fire-information-returns-retired",
   "title": "IRS FIRE system: retired, with information returns e-filed through IRIS instead",
+  "search_title": "IRS FIRE system retired, IRIS required",
+  "summary": "The IRS no longer accepts information returns, such as the Form 1099 series, through FIRE. E-filing goes through IRIS, and FIRE control codes don't work there.",
   "kind": "stops_working",
   "vendor": "Internal Revenue Service (IRS)",
   "product": "Filing Information Returns Electronically (FIRE) System",

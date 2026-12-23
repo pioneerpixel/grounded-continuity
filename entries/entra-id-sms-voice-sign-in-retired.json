@@ -1,6 +1,8 @@
 {
   "id": "entra-id-sms-voice-sign-in-retired",
   "title": "Microsoft Entra ID: Microsoft-provided SMS and voice authentication retired",
+  "search_title": "Entra ID SMS and voice MFA retirement",
+  "summary": "Text-message and voice-call sign-in checks from Microsoft end. Affected users can't finish signing in until they register a passkey.",
   "kind": "stops_working",
   "vendor": "Microsoft",
   "product": "Microsoft Entra ID",

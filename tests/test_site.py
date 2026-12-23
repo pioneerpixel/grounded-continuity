@@ -150,7 +150,8 @@ def test_deadlines_json_matches_entries_and_schema(site_dir, entries):
 def test_no_javascript(site_dir):
     for page_path in all_pages(site_dir):
         page = parse_file(page_path)
-        assert not page.find("script"), f"{page_path.name} has a <script>"
+        for script in page.find("script"):
+            assert script == {"type": "application/ld+json"}, f"{page_path.name} has a <script>"
         for _, attrs in page.tags:
             assert not any(k.startswith("on") for k in attrs), f"{page_path.name} has {attrs}"
 
@@ -166,8 +167,10 @@ def test_kind_labels(site_dir, entries):
 
 def test_source_rules(site_dir, site):
     for page_path in all_pages(site_dir):
-        for href in parse_file(page_path).attr_values("href"):
-            if href.startswith("https://"):
+        for a in parse_file(page_path).find("a"):
+            href = a.get("href", "")
+            ours = (site["base_url"] + "/", site["repo_url"] + "/")
+            if href.startswith("https://") and not href.startswith(ours):
                 assert build.url_problem(href, site) is None, f"{page_path.name}: {href}"
 
 

@@ -1,6 +1,8 @@
 {
   "id": "exchange-online-ews-shutdown",
   "title": "Exchange Online: Exchange Web Services (EWS) shut down",
+  "search_title": "Exchange Web Services (EWS) shutdown",
+  "summary": "Exchange Web Services in Exchange Online is permanently disabled. Microsoft says add-ins that depend on it must move to supported alternatives.",
   "kind": "stops_working",
   "vendor": "Microsoft",
   "product": "Exchange Online",

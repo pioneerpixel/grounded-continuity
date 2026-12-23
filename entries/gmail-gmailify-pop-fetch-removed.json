@@ -1,6 +1,8 @@
 {
   "id": "gmail-gmailify-pop-fetch-removed",
   "title": "Gmail: Gmailify and POP fetching from other accounts removed",
+  "search_title": "Gmail ending Gmailify and POP fetching",
+  "summary": "Gmail on the web stops bringing in email from other accounts through Gmailify or \"Check mail from other accounts\" (POP). \"Send as\" is not ending.",
   "kind": "stops_working",
   "vendor": "Google",
   "product": "Gmail",

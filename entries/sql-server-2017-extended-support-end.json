@@ -1,6 +1,8 @@
 {
   "id": "sql-server-2017-extended-support-end",
   "title": "SQL Server 2017: extended support ends",
+  "search_title": "SQL Server 2017 end of support",
+  "summary": "Extended support ends for all editions, on Windows and Linux. Microsoft's SQL Server end-of-support page says to upgrade to a supported version.",
   "kind": "support_ends",
   "vendor": "Microsoft",
   "product": "SQL Server 2017",
