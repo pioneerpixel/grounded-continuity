@@ -19,7 +19,7 @@
   "source_url": "https://support.google.com/mail/answer/17101213?hl=en",
   "source_title": "Learn about changes to third-party email account support in Gmail - Gmail Help",
   "source_last_updated": "2026-12-16",
-  "last_checked": "2026-12-17",
+  "last_checked": "2026-12-23",
   "evidence": [
     {
       "field": "date",
@@ -50,11 +50,12 @@
     },
     {
       "field": "who_is_affected",
-      "quote": "The option to Check mail from other accounts will no longer be available in Gmail on your computer.",
-      "url": "https://support.google.com/mail/answer/17101213?hl=en",
-      "page_last_updated": "2026-12-16",
-      "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "quote": "The option to \"Check mail from other accounts\" will no longer be available in Gmail on your computer.",
+      "url": "https://support.google.com/mail/answer/16604719?hl=en",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261221034027/https://support.google.com/mail/answer/16604719?hl=en"
     },
     {
       "field": "what_to_do",

@@ -25,7 +25,7 @@
   "source_url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
   "source_title": "Reminder: SMTP AUTH Basic Authentication Will Be Disabled by Default Soon",
   "source_last_updated": "2026-12-16",
-  "last_checked": "2026-12-18",
+  "last_checked": "2026-12-23",
   "evidence": [
     {
       "field": "date",
@@ -103,11 +103,30 @@
     },
     {
       "field": "who_is_affected",
-      "quote": "SMTP client email submissions (also known as authenticated SMTP submissions or SMTP AUTH) are used in the following scenarios: POP3 and IMAP4 clients... Applications, reporting servers, and multifunction devices that generate and send email messages.",
+      "quote": "SMTP client email submissions (also known as authenticated SMTP submissions or SMTP AUTH) are used in the following scenarios in Office 365 and Microsoft 365:",
       "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission",
       "page_last_updated": null,
-      "retrieved_on": "2026-12-17",
-      "status": "CONFIRMED"
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261223185002/https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "POP3 and IMAP4 clients. These protocols only allow clients to receive email messages, so they need to use authenticated SMTP to send email messages.",
+      "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261223185002/https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "Applications, reporting servers, and multifunction devices that generate and send email messages.",
+      "url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261223185002/https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission"
     },
     {
       "field": "who_is_affected",

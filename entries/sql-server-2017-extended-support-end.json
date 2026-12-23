@@ -13,13 +13,13 @@
   "time": null,
   "time_zone": null,
   "other_dates": [],
-  "what_breaks": "Extended support for SQL Server 2017 ends.",
+  "what_breaks": "Extended support for SQL Server 2017 ends. Microsoft's \"Ending Support in 2027\" page says there will then be no new security updates, no other updates, and no free or paid assisted support.",
   "who_is_affected": "SQL Server 2017 on Windows and on Linux, all editions.",
   "what_to_do": "Microsoft's SQL Server end-of-support page says to upgrade to a supported version.",
   "source_url": "https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017",
   "source_title": "SQL Server 2017 - Microsoft Lifecycle | Microsoft Learn",
   "source_last_updated": null,
-  "last_checked": "2026-12-17",
+  "last_checked": "2026-12-23",
   "evidence": [
     {
       "field": "date",
@@ -46,6 +46,15 @@
       "retrieved_on": "2026-12-17",
       "status": "CONFIRMED",
       "archive_url": "https://web.archive.org/web/20261206011356/https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "Upon retirement or end of support, there will be no new security updates, non-security updates, free or paid assisted support options or online technical content updates.",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2027",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261204074113/https://learn.microsoft.com/en-us/lifecycle/end-of-support/end-of-support-2027"
     },
     {
       "field": "who_is_affected",
