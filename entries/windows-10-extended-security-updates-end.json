@@ -33,7 +33,8 @@
       "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261221161414/https://www.microsoft.com/en-us/windows/extended-security-updates"
     },
     {
       "field": "date",
@@ -41,7 +42,8 @@
       "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261128010826/https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates"
     },
     {
       "field": "other_dates",
@@ -49,7 +51,8 @@
       "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261128010826/https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates"
     },
     {
       "field": "what_breaks",
@@ -57,7 +60,8 @@
       "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261221161414/https://www.microsoft.com/en-us/windows/extended-security-updates"
     },
     {
       "field": "what_breaks",
@@ -65,7 +69,8 @@
       "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261221161414/https://www.microsoft.com/en-us/windows/extended-security-updates"
     },
     {
       "field": "who_is_affected",
@@ -73,7 +78,8 @@
       "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261221161414/https://www.microsoft.com/en-us/windows/extended-security-updates"
     },
     {
       "field": "who_is_affected",
@@ -81,7 +87,8 @@
       "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261221161414/https://www.microsoft.com/en-us/windows/extended-security-updates"
     },
     {
       "field": "who_is_affected",
@@ -89,7 +96,8 @@
       "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261128010826/https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates"
     },
     {
       "field": "what_to_do",
@@ -97,7 +105,8 @@
       "url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261221161414/https://www.microsoft.com/en-us/windows/extended-security-updates"
     },
     {
       "field": "what_to_do",
@@ -105,7 +114,8 @@
       "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261128010826/https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates"
     },
     {
       "field": "changes",
@@ -113,7 +123,8 @@
       "url": "https://news.microsoft.com/source/emea/2025/09/information-on-the-end-of-support-for-windows-10-in-switzerland/",
       "page_last_updated": "2026-06-25",
       "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20260712115731/https://news.microsoft.com/source/emea/2025/09/information-on-the-end-of-support-for-windows-10-in-switzerland/"
     }
   ],
   "changes": [

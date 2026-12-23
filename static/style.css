@@ -130,9 +130,24 @@ ol.deadlines .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 
 
 .ask-it { padding-left: 0.75rem; border-left: 4px solid var(--border); }
 
-.source-group { margin-bottom: 1.5rem; }
+.points { margin: 0.5rem 0; }
+.points li + li { margin-top: 0.3rem; }
+
+/* The vendor's words behind a section: one direct link, then the quotes folded away. */
+.see { display: flex; flex-wrap: wrap; column-gap: 1.25rem; margin: 0.25rem 0 0; }
+.see a, summary { display: inline-flex; align-items: center; min-height: 44px; }
+.see a { font-weight: 700; }
+.see .copy { font-weight: 400; }
+.see + details { margin-top: -0.4rem; }
+details { margin-bottom: 0.5rem; }
+summary { cursor: pointer; text-decoration: underline; text-underline-offset: 0.15em; }
+summary::before { content: "+"; display: inline-block; width: 1.1rem; font-weight: 800; }
+details[open] > summary::before { content: "\2212"; }
+summary:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.change .see { margin-top: 0; }
 blockquote { margin: 0.75rem 0 0; padding: 0.1rem 0 0.1rem 0.9rem; border-left: 4px solid var(--border); break-inside: avoid; }
 blockquote p { margin: 0.25rem 0; }
+blockquote a { color: var(--text); text-decoration-thickness: 1px; text-decoration-color: var(--muted); }
 .cite, .reading { color: var(--muted); font-size: 0.9rem; }
 
 .labels-key dt { margin-top: 0.75rem; }
@@ -159,6 +174,9 @@ blockquote p { margin: 0.25rem 0; }
   .skip, .site-header nav, .jump, .steps, .more-from { display: none; }
   .print-url { display: block; }
   .notice { display: block; min-height: 0; }
-  main a[href^="http"]::after { content: " (" attr(href) ")"; font-weight: 400; font-size: 0.85em; overflow-wrap: anywhere; }
+  /* paper can't be opened: print every quote, and only the vendor notice's address */
+  details::details-content { content-visibility: visible; block-size: auto; }
+  summary, .see { display: none; }
+  .notice::after { content: " (" attr(href) ")"; font-weight: 400; font-size: 0.85em; overflow-wrap: anywhere; }
   h1, h2, h3 { break-after: avoid; }
 }

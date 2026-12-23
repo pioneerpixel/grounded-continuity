@@ -170,6 +170,8 @@ def test_source_rules(site_dir, site):
         for a in parse_file(page_path).find("a"):
             href = a.get("href", "")
             ours = (site["base_url"] + "/", site["repo_url"] + "/")
+            if href.startswith("https://web.archive.org/"):
+                href = href.split("/", 5)[5]  # an archived copy counts as the page it copies
             if href.startswith("https://") and not href.startswith(ours):
                 assert build.url_problem(href, site) is None, f"{page_path.name}: {href}"
 
@@ -244,11 +246,33 @@ def test_missing_source_mark_appears_when_a_source_is_null(sourceless):
     assert not any(r["missing"] for r in others)
 
 
-def test_each_quote_is_shown_once(site_dir, entries):
+# which evidence fields back which part of an entry page
+PARTS = [("changes",), ("what_breaks",), ("who_is_affected",), ("what_to_do",), ("date", "time", "other_dates")]
+
+
+def test_each_quote_is_shown_once_with_the_claim_it_backs(site_dir, entries):
     for e in entries:
         raw = (site_dir / "deadlines" / e["id"] / "index.html").read_text(encoding="utf-8")
-        assert raw.count("<blockquote>") == len({(ev["quote"], ev["url"]) for ev in e["evidence"]})
-        assert raw.count('class="cite"') == len({ev["url"] for ev in e["evidence"]})
+        shown = [{(ev["quote"], ev["url"]) for ev in e["evidence"] if ev["field"] in part}
+                 for part in PARTS if part != ("changes",) or e["changes"]]
+        assert raw.count("<blockquote>") == sum(map(len, shown))
+        assert raw.count('class="cite"') == sum(len({url for _, url in part}) for part in shown)
+        assert raw.count("<details>") == raw.count('class="see"') == sum(map(bool, shown))
+        for ev in e["evidence"]:
+            assert build.esc(ev["quote"]) in raw
+            assert build.esc(build.highlight_url(ev["url"], ev["quote"])) in raw
+
+
+@pytest.mark.parametrize("words, target", [
+    ("Use a desktop mail app", "Use%20a%20desktop%20mail%20app"),
+    ("Warning: SMS is retiring", "SMS%20is%20retiring"),
+    ("a well-known, short one", "a%20well%2Dknown%2C%20short%20one"),
+    ("ESU Year 1 | Jan 13, 2027 | Jan 11, 2028", "ESU%20Year%201-,Jan%2013%2C%202027,Jan%2011%2C%202028"),
+    ("SQL Server 2017 | October 12, 2027", "SQL%20Server%202017-,October%2012%2C%202027"),
+    (" ".join(f"w{i}" for i in range(30)), "w0%20w1%20w2%20w3,w26%20w27%20w28%20w29"),
+])
+def test_highlight_links(words, target):
+    assert build.highlight_url("https://example.com/x?a=1", words) == f"https://example.com/x?a=1#:~:text={target}"
 
 
 def test_build_refuses_to_delete_the_project(today):
