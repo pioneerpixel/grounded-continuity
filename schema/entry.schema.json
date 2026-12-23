@@ -14,6 +14,8 @@
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "title": { "type": "string", "minLength": 1 },
+    "search_title": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 160 },
     "kind": { "enum": ["stops_working", "support_ends"] },
     "vendor": { "type": "string", "minLength": 1 },
     "product": { "type": "string", "minLength": 1 },

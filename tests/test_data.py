@@ -48,6 +48,9 @@ def test_pending_fields_warn_but_never_fail(today):
         for key in ("source_url", "who_is_affected", "what_to_do"):
             if e[key] is None:
                 warnings.warn(f"entries/{name}: {key} is still pending (null)", UserWarning)
+        for key in ("search_title", "summary"):
+            if key not in e:
+                warnings.warn(f"entries/{name}: {key} is still pending (missing)", UserWarning)
         confirmed = {ev["field"] for ev in e["evidence"] if ev["status"] == "CONFIRMED"}
         facts = {"date", "what_breaks"}
         facts |= {k for k in ("who_is_affected", "what_to_do") if e[k] is not None}

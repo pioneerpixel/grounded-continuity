@@ -10,12 +10,15 @@ class Page(HTMLParser):
         self.text_parts: list[str] = []
         self._section = None
         self._row = None
+        self._in_script = False
         self.feed(text)
 
     # -- parsing
     def handle_starttag(self, tag, attrs):
         a = {k: (v if v is not None else "") for k, v in attrs}
         self.tags.append((tag, a))
+        if tag == "script":
+            self._in_script = True
         if tag == "ol" and a.get("id"):
             self._section = a["id"]
         if tag == "li" and "data-id" in a:
@@ -25,12 +28,16 @@ class Page(HTMLParser):
             self._row["missing"] = True
 
     def handle_endtag(self, tag):
+        if tag == "script":
+            self._in_script = False
         if tag == "li":
             self._row = None
         if tag == "ol":
             self._section = None
 
     def handle_data(self, data):
+        if self._in_script:
+            return
         self.text_parts.append(data)
         if self._row is not None:
             self._row["text"] += data

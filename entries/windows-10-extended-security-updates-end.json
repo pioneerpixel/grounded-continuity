@@ -1,6 +1,8 @@
 {
   "id": "windows-10-extended-security-updates-end",
   "title": "Windows 10: consumer Extended Security Updates end, and business Year 2 ends",
+  "search_title": "Windows 10 Extended Security Updates end",
+  "summary": "Security updates end for PCs in the consumer program. Year 2 of the commercial program ends the same day, and Year 3 ends October 10, 2028.",
   "kind": "support_ends",
   "vendor": "Microsoft",
   "product": "Windows 10 Extended Security Updates (ESU)",

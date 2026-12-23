@@ -11,6 +11,10 @@ python build.py            # writes dist/  (options: --today YYYY-MM-DD, --out P
 
 Entries live in `entries/<id>.json` and follow `schema/entry.schema.json`. The build fails, naming the file and problem, if any entry is invalid.
 
+## Search
+
+`site.json` holds `base_url` (every absolute URL is built from it), `repo_url`, the home page's title and description, `verification` codes for Google Search Console and Bing Webmaster Tools, and `data_license_url` (`null` until a licence is chosen). An entry's optional `search_title` and `summary` make its page title and description; its date is added by the build. The build also writes `sitemap.xml`, `robots.txt` and `_redirects`, and copies the icons and `og.png` from `static/`. Cloudflare Web Analytics is on for the Pages project and counts page views without cookies.
+
 ## Data format
 
 Each entry is one file, `entries/<id>.json`, defined by the JSON Schema in `schema/entry.schema.json`. The `id` is also the entry's permanent URL, `/deadlines/<id>/`. Every fact field is backed by a verbatim vendor quote in `evidence`, with its URL and the date we read it. The full data set is published at `/deadlines.json`, and the schema at `/schema/entry.schema.json`.

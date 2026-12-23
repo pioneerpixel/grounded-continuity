@@ -1,6 +1,8 @@
 {
   "id": "windows-server-2016-extended-support-end",
   "title": "Windows Server 2016: extended support ends",
+  "search_title": "Windows Server 2016 end of support",
+  "summary": "Microsoft stops technical assistance, software updates and security fixes. It says the January 2027 security update is the last one.",
   "kind": "support_ends",
   "vendor": "Microsoft",
   "product": "Windows Server 2016",

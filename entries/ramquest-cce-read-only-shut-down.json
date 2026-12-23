@@ -1,6 +1,8 @@
 {
   "id": "ramquest-cce-read-only-shut-down",
   "title": "RamQuest CCE: read-only, then shut down",
+  "search_title": "RamQuest CCE becomes read-only",
+  "summary": "Qualia lists RamQuest CCE as read-only on this date and shut down on May 1, 2028. It lists RamQuest One as shut down on November 1, 2027.",
   "kind": "stops_working",
   "vendor": "Qualia",
   "product": "RamQuest",
