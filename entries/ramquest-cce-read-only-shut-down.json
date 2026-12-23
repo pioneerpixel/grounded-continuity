@@ -7,7 +7,7 @@
   "date": "2027-12-31",
   "date_precision": "day",
   "date_as_stated": null,
-  "date_note": null,
+  "date_note": "December 31, 2027 is the read-only date in Qualia's customer FAQ. The FAQ covers the January 28, 2025 announcement and shows no date of its own.",
   "time": null,
   "time_zone": null,
   "other_dates": [
@@ -46,6 +46,14 @@
     {
       "field": "date",
       "quote": "RAMQUEST CCE | October 1, 2027 | December 31, 2027 | May 1, 2028",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "date",
+      "quote": "On January 28, 2025, Old Republic Title and Qualia announced a strategic technology partnership",
       "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
       "page_last_updated": null,
       "retrieved_on": "2026-12-22",
