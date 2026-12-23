@@ -21,7 +21,7 @@ Each part of an entry page links to the vendor's page at the exact words behind 
 
 ## Search
 
-`site.json` holds `base_url` (every absolute URL is built from it), `repo_url`, the home page's title and description, `verification` codes for Google Search Console and Bing Webmaster Tools, and `data_license_url` (`null` until a licence is chosen). An entry's optional `search_title` and `summary` make its page title and description; its date is added by the build. The build also writes `sitemap.xml`, `robots.txt` and `_redirects`, and copies the icons and `og.png` from `static/`. Cloudflare Web Analytics is on for the Pages project and counts page views without cookies.
+`site.json` holds `base_url` (every absolute URL is built from it), `repo_url`, the home page's title and description, `verification` codes for Google Search Console and Bing Webmaster Tools, and `data_license_url` (`null` until a licence is chosen). An entry's optional `search_title` and `summary` make its page title and description; its date is added by the build. A summary names the everyday thing affected, such as a scanner, when a vendor quote supports it. Link previews use `og.png`, with its size and alt text in the page head. The build also writes `sitemap.xml`, `robots.txt` and `_redirects`, and copies the icons and `og.png` from `static/`. Cloudflare Web Analytics is on for the Pages project and counts page views without cookies.
 
 ## Data format
 

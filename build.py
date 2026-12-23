@@ -416,7 +416,9 @@ def head_tags(site: dict, title: str, description: str, path: str | None, og_typ
         tags.append(f'<link rel="canonical" href="{esc(abs_url(site, path))}">')
     og = [("og:site_name", site["name"]), ("og:title", title),
           ("og:description", description), ("og:type", og_type),
-          ("og:image", abs_url(site, "/og.png"))]
+          ("og:image", abs_url(site, "/og.png")),
+          ("og:image:width", "1200"), ("og:image:height", "630"),
+          ("og:image:alt", f"{site['name']}: {site['home_heading']}")]
     if path is not None:
         og.append(("og:url", abs_url(site, path)))
     tags += [f'<meta property="{k}" content="{esc(v)}">' for k, v in og]

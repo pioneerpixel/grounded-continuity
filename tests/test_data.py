@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator
 import build
 from conftest import ROOT
 
-FIXED_TODAY = date(2026, 12, 17)
+FIXED_TODAY = date(2026, 12, 23)
 
 
 def raw_entries():

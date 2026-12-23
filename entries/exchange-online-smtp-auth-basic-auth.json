@@ -2,7 +2,7 @@
   "id": "exchange-online-smtp-auth-basic-auth",
   "title": "Exchange Online: basic authentication for SMTP AUTH turned off by default",
   "search_title": "SMTP AUTH basic authentication disabled",
-  "summary": "Basic authentication for SMTP AUTH goes off by default. Multifunction devices, apps and email programs use SMTP AUTH to send email through Exchange Online.",
+  "summary": "Basic authentication for SMTP AUTH goes off by default. Scanners, other office devices, apps and email programs can use it to send email via Exchange Online.",
   "kind": "stops_working",
   "vendor": "Microsoft",
   "product": "Exchange Online",
@@ -20,7 +20,7 @@
     }
   ],
   "what_breaks": "Basic authentication for SMTP AUTH is turned off by default, in a slow, gradual rollout. Microsoft offers a self-service option to exempt up to 50 mailboxes, which can keep using basic authentication until March 31, 2027. Microsoft's earlier timeline said administrators would still be able to enable it if needed.",
-  "who_is_affected": "Mailboxes hosted in Exchange Online that send email using SMTP AUTH. Microsoft says SMTP AUTH is used by POP3 and IMAP4 email clients, and by applications, reporting servers and multifunction devices that send email.",
+  "who_is_affected": "Mailboxes hosted in Exchange Online that send email using SMTP AUTH. Microsoft says SMTP AUTH is used by POP3 and IMAP4 email clients, and by applications, reporting servers and multifunction devices that send email. Microsoft's setup guide gives network-connected scanners that send scanned documents by email as an example of such a device.",
   "what_to_do": "Microsoft's guide for devices and applications that send email recommends modern authentication (OAuth). As alternatives to basic authentication, it lists High Volume Email for Microsoft 365 for email sent only to people inside the organization, and Azure Communication Services Email for email sent to people inside and outside it.",
   "source_url": "https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078",
   "source_title": "Reminder: SMTP AUTH Basic Authentication Will Be Disabled by Default Soon",
@@ -117,6 +117,15 @@
       "retrieved_on": "2026-12-17",
       "status": "CONFIRMED",
       "archive_url": "https://web.archive.org/web/20261201133511/https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission"
+    },
+    {
+      "field": "who_is_affected",
+      "quote": "Network-connected scanners that send scanned documents as attachments in email messages.",
+      "url": "https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365",
+      "page_last_updated": "2026-09-16",
+      "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261218025001/https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/how-to-set-up-a-multifunction-device-or-application-to-send-email-using-microsoft-365-or-office-365"
     },
     {
       "field": "what_to_do",
