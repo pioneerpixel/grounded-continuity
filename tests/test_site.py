@@ -248,6 +248,7 @@ def test_each_quote_is_shown_once(site_dir, entries):
     for e in entries:
         raw = (site_dir / "deadlines" / e["id"] / "index.html").read_text(encoding="utf-8")
         assert raw.count("<blockquote>") == len({(ev["quote"], ev["url"]) for ev in e["evidence"]})
+        assert raw.count('class="cite"') == len({ev["url"] for ev in e["evidence"]})
 
 
 def test_build_refuses_to_delete_the_project(today):
@@ -275,12 +276,43 @@ def test_one_h1_per_page_and_heading_order(site_dir):
             assert b <= a + 1, f"{p}: heading jumps from h{a} to h{b}"
 
 
-def test_time_and_zone_shown_where_entry_has_them(site_dir, entries):
-    row_html = (site_dir / "index.html").read_text(encoding="utf-8")
+def test_time_and_zone_shown_where_entry_has_them(site_dir, entries, site):
+    """The exact time is on the entry page; list rows leave it out."""
     for e in entries:
-        page = (site_dir / "deadlines" / e["id"] / "index.html").read_text(encoding="utf-8")
+        page = parse_file(site_dir / "deadlines" / e["id"] / "index.html")
         if e["time"]:
-            assert "Pacific time" in page and "6:59:59 AM" in page
-            assert "6:59:59 AM Pacific time" in row_html
+            assert build.fmt_time_line(e, site) in page.text
         else:
-            assert " AM " not in page.split("</h1>")[1].split("</p>")[1]
+            assert "Time" not in [w for w in page.text.split("Kind")[0].split()]
+    assert "Pacific time" not in home(site_dir).text
+
+
+def test_key_facts(site_dir, entries):
+    for e in entries:
+        page = parse_file(site_dir / "deadlines" / e["id"] / "index.html")
+        assert page.find("time", datetime=e["date"])
+        assert page.find("div", id="source")
+        for od in e["other_dates"]:
+            assert f"{build.fmt_date(od['date'])}: {od['applies_to']}" in page.text
+        if e["source_url"] and e["source_last_updated"]:
+            day = build.fmt_day(build.parse_day(e["source_last_updated"]))
+            assert f"Vendor page last updated {day}" in page.text
+
+
+def test_vendor_pages(site_dir, entries):
+    expected = build.vendor_pages(entries)
+    assert "Microsoft" in expected
+    assert {p.name for p in (site_dir / "vendors").iterdir()} == {build.vendor_slug(v) for v in expected}
+    for vendor in expected:
+        path = f"/vendors/{build.vendor_slug(vendor)}/"
+        page = parse_file(site_dir / path.lstrip("/") / "index.html")
+        assert {r["attrs"]["data-id"] for r in page.rows} == {e["id"] for e in entries if e["vendor"] == vendor}
+        assert home(site_dir).find("a", href=path)
+
+
+def test_header_on_every_page(site_dir):
+    for page_path in all_pages(site_dir):
+        page = parse_file(page_path)
+        assert page.find("a", href="#main") and page.find("main", id="main")
+        assert page.find("nav", **{"aria-label": "Main"})
+        assert page.find("a", href="/about/")

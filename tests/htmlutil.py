@@ -8,7 +8,6 @@ class Page(HTMLParser):
         self.tags: list[tuple[str, dict]] = []
         self.rows: list[dict] = []        # home-page <li data-id> rows
         self.text_parts: list[str] = []
-        self._section = None
         self._row = None
         self._in_script = False
         self.feed(text)
@@ -19,10 +18,8 @@ class Page(HTMLParser):
         self.tags.append((tag, a))
         if tag == "script":
             self._in_script = True
-        if tag == "ol" and a.get("id"):
-            self._section = a["id"]
         if tag == "li" and "data-id" in a:
-            self._row = {"attrs": a, "section": self._section, "text": "", "missing": False}
+            self._row = {"attrs": a, "section": a.get("data-status"), "text": "", "missing": False}
             self.rows.append(self._row)
         if self._row is not None and "data-missing" in a:
             self._row["missing"] = True
@@ -32,8 +29,6 @@ class Page(HTMLParser):
             self._in_script = False
         if tag == "li":
             self._row = None
-        if tag == "ol":
-            self._section = None
 
     def handle_data(self, data):
         if self._in_script:
