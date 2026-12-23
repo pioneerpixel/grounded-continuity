@@ -73,9 +73,15 @@ def test_page_loads_cleanly(page, server, path, width):
         assert overflow <= 0, f"page scrolls sideways by {overflow}px"
 
 
+def use_wide_font(page):
+    """System fonts differ by device; check positions with a wide one (Linux CI's default is similar)."""
+    page.add_style_tag(content="body { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }")
+
+
 def test_first_deadline_is_near_the_top_on_a_phone(page, server):
     page.set_viewport_size({"width": 375, "height": 812})
     page.goto(server[0] + "/")
+    use_wide_font(page)
     assert page.locator("ol.deadlines li").first.bounding_box()["y"] <= 420
 
 
@@ -83,6 +89,7 @@ def test_first_deadline_is_near_the_top_on_a_phone(page, server):
 def test_vendor_link_needs_no_scrolling_on_a_phone(page, server, path):
     page.set_viewport_size({"width": 375, "height": 812})
     page.goto(server[0] + path)
+    use_wide_font(page)
     box = page.locator("#source a.notice").bounding_box()
     assert box["y"] + box["height"] <= 812, box
 

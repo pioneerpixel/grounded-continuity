@@ -115,6 +115,13 @@ ol.deadlines .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 
 .notice { display: flex; align-items: center; min-height: 44px; font-weight: 700; line-height: 1.35; }
 .updated { color: var(--muted); font-size: 0.85rem; }
 
+/* Phones: keep the vendor's notice on the first screen, whatever the system font. */
+@media (max-width: 639px) {
+  .lead { font-size: 1rem; line-height: 1.4; }
+  .key-facts > div { grid-template-columns: 5rem minmax(0, 1fr); }
+  .key-facts > #source { grid-template-columns: minmax(0, 1fr); }
+}
+
 .date-note, .passed-note { font-size: 0.95rem; }
 .passed-note { font-weight: 700; }
 
