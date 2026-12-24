@@ -44,6 +44,6 @@ The site's promise is that every fact is traceable to the vendor's own words. Sc
    ```
 7. **Show the user the review sheet** with the PR link and any fields still pending, and ask whether each quote supports its claim. Say which claims you find weak. Only when they approve, run `gh pr merge --auto --squash`.
 
-To change an existing entry, edit its file, then run `python tools/check_quotes.py --strict <id>` and follow steps 5 to 7.
+To change an existing entry, edit its file. If the vendor has reworded something we quote, quote the new wording; keep the old quote only under `changes`, with an `archive_url` and `"replaced": true`. Then run `python tools/check_quotes.py --strict <id>` and follow steps 5 to 7.
 
 CI (`.github/workflows/ci.yml`) runs the same checks again on the pull request; Cloudflare deploys after merge. Each night, `nightly-rebuild.yml` re-reads every page, and its `quotes` job fails when a vendor has reworded or removed one.

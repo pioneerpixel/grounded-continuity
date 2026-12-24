@@ -186,6 +186,32 @@ def test_times_in_text():
         {"06:59:59", "10:00:00", "17:30:00", "00:15:00"}
 
 
+@pytest.fixture
+def smtp():
+    return raw_entries()["exchange-online-smtp-auth-basic-auth.json"]
+
+
+def old_wording(e):
+    return next(ev for ev in e["evidence"] if ev.get("replaced"))
+
+
+@pytest.mark.parametrize("mutate, expect", [
+    (lambda e: old_wording(e).pop("archive_url"), "archive_url"),
+    (lambda e: old_wording(e).update(field="what_breaks"), "changes"),
+    (lambda e: old_wording(e).update(replaced=False), "True was expected"),
+    (lambda e: e.update(evidence=[ev for ev in e["evidence"] if ev["field"] != "changes" or ev.get("replaced")]),
+     "changes has no CONFIRMED quote"),
+    (lambda e: (old_wording(e).update(quote="End of August 2026: it goes."),
+                e.update(what_breaks="It goes at the end of August 2026.")), "what_breaks mentions 2026-08"),
+])
+def test_replaced_wording_only_backs_a_change(smtp, mutate, expect):
+    name = "exchange-online-smtp-auth-basic-auth.json"
+    today = date.fromisoformat(smtp["last_checked"])
+    assert problems(smtp, name, today) == []
+    mutate(smtp)
+    assert any(expect in p for p in problems(smtp, name, today)), problems(smtp, name, today)
+
+
 def test_duplicate_ids_and_bad_json_are_reported(tmp_path):
     (tmp_path / "entries").mkdir()
     (tmp_path / "schema").mkdir()

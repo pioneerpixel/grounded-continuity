@@ -184,7 +184,8 @@ def proof_problems(entry: dict) -> list[str]:
     quotes: dict[str, list[str]] = {}
     for ev in entry["evidence"]:
         if ev["status"] == "CONFIRMED":
-            quotes.setdefault(ev["field"], []).append(ev["quote"])
+            # wording the vendor has replaced can date a change, but proves nothing about today
+            quotes.setdefault("replaced" if ev.get("replaced") else ev["field"], []).append(ev["quote"])
 
     def said(find, *fields: str) -> set[str]:
         return set().union(*(find(q) for f in fields for q in quotes.get(f, [])))
@@ -218,17 +219,19 @@ def proof_problems(entry: dict) -> list[str]:
         errs.append(f"date_as_stated {entry['date_as_stated']!r} is not in any CONFIRMED date quote")
 
     # our own sentences may only mention dates that a quote, or the vendor's page, gives
-    known = said(dates_in, *quotes) | {entry["source_last_updated"]}
+    known = said(dates_in, *(f for f in quotes if f != "replaced")) | {entry["source_last_updated"]}
     known |= {ev["page_last_updated"] for ev in entry["evidence"]}
     known = {d for d in known if d}
     known |= {d[:7] for d in known}
+    old = said(dates_in, "replaced")
+    old |= {d[:7] for d in old}  # replaced wording: only the account of a change may repeat its dates
     ours = {k: entry.get(k) for k in ("title", "search_title", "summary", "date_note", "what_breaks",
                                       "who_is_affected", "what_to_do")}
     ours |= {f"other_dates[{i}].applies_to": od["applies_to"] for i, od in enumerate(entry["other_dates"])}
     ours |= {f"changes[{i}].summary": ch["summary"] for i, ch in enumerate(entry["changes"])}
     for name, text in ours.items():
         errs += [f"{name} mentions {d}, which no CONFIRMED quote gives"
-                 for d in sorted(dates_in(text or "") - known)]
+                 for d in sorted(dates_in(text or "") - known - (old if name.startswith("changes") else set()))]
     return errs
 
 
@@ -820,6 +823,12 @@ def site_label(url: str) -> str:
     return host_of(url).removeprefix("www.")
 
 
+def archived_copy(ev: dict) -> str:
+    stamp = ev["archive_url"].split("/")[4]
+    day = fmt_day(date(int(stamp[:4]), int(stamp[4:6]), int(stamp[6:8])))
+    return f'<a href="{esc(highlight_url(ev["archive_url"], ev["quote"]))}">Archived copy from {day}</a>'
+
+
 def proof(e: dict, *fields: str) -> str:
     """The vendor's words behind one part of the page.
 
@@ -831,7 +840,7 @@ def proof(e: dict, *fields: str) -> str:
             by_url.setdefault(ev["url"], {}).setdefault(ev["quote"], ev)
     if not by_url:
         return ""
-    first = next(iter(next(iter(by_url.values())).values()))
+    first = next(ev for quotes in by_url.values() for ev in quotes.values() if not ev.get("replaced"))
     see = (f'<a href="{esc(highlight_url(first["url"], first["quote"]))}">'
            f'See it on {esc(site_label(first["url"]))}</a>')
     if "archive_url" in first:
@@ -844,8 +853,11 @@ def proof(e: dict, *fields: str) -> str:
         for ev in items:
             reading = ('<p class="reading">(our reading, not a direct statement)</p>'
                        if ev["status"] == "INFERRED" else "")
-            out.append(f'<blockquote><p><a href="{esc(highlight_url(url, ev["quote"]))}">'
-                       f'{esc(ev["quote"])}</a></p></blockquote>{reading}')
+            words = f'<a href="{esc(highlight_url(url, ev["quote"]))}">{esc(ev["quote"])}</a>'
+            if ev.get("replaced"):  # a link to the page would find nothing
+                words = esc(ev["quote"])
+                reading = f'<p class="reading">Earlier wording, since changed. {archived_copy(ev)}</p>'
+            out.append(f'<blockquote><p>{words}</p></blockquote>{reading}')
 
         def days(key: str) -> str:
             found = sorted({ev[key] for ev in items if ev[key]})
@@ -854,12 +866,9 @@ def proof(e: dict, *fields: str) -> str:
         label = e["source_title"] if (e["source_title"] and url == e["source_url"]) else site_label(url)
         updated = days("page_last_updated")
         cite = f'From {esc(label)}, {f"page last updated {updated}, " if updated else ""}read {days("retrieved_on")}.'
-        kept = next((ev for ev in items if "archive_url" in ev), None)
+        kept = next((ev for ev in items if "archive_url" in ev and not ev.get("replaced")), None)
         if kept:
-            stamp = kept["archive_url"].split("/")[4]
-            day = fmt_day(date(int(stamp[:4]), int(stamp[4:6]), int(stamp[6:8])))
-            cite += (f' <a href="{esc(highlight_url(kept["archive_url"], kept["quote"]))}">'
-                     f"Archived copy from {day}</a>")
+            cite += f" {archived_copy(kept)}"
         out.append(f'<p class="cite">{cite}<span class="print-url">{esc(url)}</span></p>')
     out.append("</details>")
     return "\n".join(out)
@@ -1099,7 +1108,9 @@ def build_site(root: Path, out: Path, today: date) -> dict:
         write(f"vendors/{vendor_slug(vendor)}/index.html", render_vendor(site, vendor, items, today))
     write("about/index.html", render_about(site, today))
     write("404.html", render_404(site, today))
-    shutil.copyfile(root / "static" / "style.css", out / "style.css")
+    # comments stay in the source: every page counts the stylesheet towards its 32 KB
+    css = (root / "static" / "style.css").read_text(encoding="utf-8")
+    write("style.css", re.sub(r"\s*/\*.*?\*/", "", css, flags=re.S).lstrip())
     published = [dict(e, status=status_of(e, today)) for e in up + gone]
     write("deadlines.json", json.dumps(
         {"schema_version": "1", "generated_on": today.isoformat(), "site": site["name"],
