@@ -80,10 +80,11 @@ python tools/check_quotes.py --strict <id>    # one entry, with its archived cop
 python tools/check_quotes.py --text URL       # a page's text, to copy a quote from
 ```
 
-A quote passes only if its words and numbers are on the page it cites, side by side and in order. Case, punctuation and spacing are ignored. A quote written as `a | b | c` must be neighbouring cells of one table row. PDFs work too. A failure prints the closest text on the page.
+A quote passes only if its words and numbers are on the page it cites, side by side and in order. Case, punctuation and spacing are ignored. Text the page crosses out with `<del>`, `<s>` or `<strike>` doesn't count; strikethrough done in CSS isn't noticed. A quote written as `a | b | c` must be neighbouring cells of one table row. PDFs work too. A failure prints the closest text on the page.
 
 - **On a pull request,** the quotes of every new or changed entry must pass, or it can't merge. A page the check can't read also fails, unless the entry has an `archive_url` whose copy holds the quote.
 - **Every night,** all quotes are checked again. A failed `quotes` job means a vendor has reworded or removed something: re-read the page and correct the entry. Pages that can't be read are only listed. This never stops the nightly deploy.
+- **When a change we report needs the vendor's old wording,** keep the quote under `changes`, give it an `archive_url` whose copy holds it, and set `"replaced": true`. The check then reads the archived copy, and fails if the page still says it. Replaced wording can't back any other field.
 
 It reads pages without running their scripts, so text that only a script adds can't be confirmed. It also can't tell whether a quote supports the claim; that takes a person.
 

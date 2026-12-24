@@ -26,6 +26,7 @@ cq = add.check_quotes  # the same module the script uses
 FILLER = "<p>" + "Some other text about the product and its plans. " * 10 + "</p>"
 HTML = FILLER + """
 <h2>Timeline</h2>
+<p>End of <del><strong>December 2026&nbsp;</strong></del> <strong>January 2027</strong>: it <s>stays</s> goes.</p>
 <p>We recommend identifying your active apps and <b>starting</b> their migration now. It isn’t optional.</p>
 <p>First passage here.</p><p>In between.</p><p>Second passage here.</p>
 <script>var hidden = "words only in a script";</script>
@@ -42,6 +43,7 @@ PAGE = cq.parse_html(HTML)
 @pytest.mark.parametrize("quote", [
     "We recommend identifying your active apps and starting their migration now.",
     "It isn't optional",
+    "End of January 2027: it goes.",          # the date next to it is crossed out
     "Server 2016 | May 1, 2016 | January 12, 2027",
     "| Server 2019 | May 1, 2019 | January 9, 2029 |",
     "Server 2022 | Jan 13, 2032",             # what the page's script shows
@@ -58,6 +60,8 @@ def test_exact_quotes_pass(quote):
     "First passage here. Second passage here.",                    # two passages joined
     "First passage here... Second passage here.",
     "words only in a script",
+    "End of December 2026",                                        # crossed out
+    "it stays",
     "tive apps and starting their migra",                          # parts of words
     "Server 2016 | January 12, 2027",                              # a column left out
     "Server 2016 | May 1, 2019 | January 9, 2029",                 # another product's row
@@ -131,6 +135,19 @@ def test_states(web, live, copy_, state, strict_ok):
     assert (cq.failures([result], strict=True) == []) is strict_ok
     if state == "unreadable":
         assert cq.failures([result], strict=False) == []  # a blocked page is no proof of a change
+
+
+@pytest.mark.parametrize("live, copy_, state", [
+    (FILLER.encode(), HTML.encode(), "found"),
+    (404, HTML.encode(), "found"),
+    (FILLER.encode(), FILLER.encode(), "missing"),
+    (FILLER.encode(), 429, "unreadable"),
+    (HTML.encode(), HTML.encode(), "missing"),   # the page still says it
+])
+def test_replaced_wording_is_proven_by_the_archived_copy(web, live, copy_, state):
+    web[URL], web[COPY] = live, copy_
+    ev = {"field": "changes", "quote": "First passage here.", "url": URL, "archive_url": COPY, "replaced": True}
+    assert cq.check_quote(ev).state == state
 
 
 # ---- adding an entry

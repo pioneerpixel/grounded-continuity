@@ -207,6 +207,16 @@ def test_404_and_assets(site_dir):
     assert (site_dir / "schema" / "entry.schema.json").is_file()
 
 
+def test_replaced_wording_links_only_to_the_archived_copy(entries):
+    e = next(e for e in entries if any(ev.get("replaced") for ev in e["evidence"]))
+    ev = next(ev for ev in e["evidence"] if ev.get("replaced"))
+    e = {**e, "evidence": sorted(e["evidence"], key=lambda x: not x.get("replaced"))}  # old wording first
+    out = build.proof(e, "changes")
+    assert build.esc(build.highlight_url(ev["archive_url"], ev["quote"])) in out
+    assert build.esc(build.highlight_url(ev["url"], ev["quote"])) + '"' not in out.replace(ev["archive_url"], "")
+    assert "Earlier wording, since changed" in out
+
+
 def test_pages_are_small(site_dir):
     css = (site_dir / "style.css").stat().st_size
     for page_path in all_pages(site_dir):

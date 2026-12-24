@@ -65,7 +65,7 @@ def normalize(s: str) -> str:
 
 
 class _Reader(HTMLParser):
-    HIDDEN = {"script", "style", "noscript", "template"}
+    HIDDEN = {"script", "style", "noscript", "template", "del", "s", "strike"}  # the last three are crossed out
     BLOCKS = {"address", "article", "blockquote", "br", "dd", "details", "div", "dt", "h1", "h2", "h3",
               "h4", "h5", "h6", "hr", "li", "ol", "p", "pre", "section", "summary", "table", "td", "th",
               "title", "tr", "ul"}
@@ -206,6 +206,18 @@ def check_quote(ev: dict, strict: bool = False) -> Result:
         return Result(state, ev["field"], ev["quote"], ev["url"], note)
 
     copy = ev.get("archive_url")
+    if ev.get("replaced"):  # the vendor's old wording: only the archived copy can still prove it
+        try:
+            if not holds(read(copy), ev["quote"]):
+                return result("missing", f"not in the archived copy {copy}")
+        except Unreadable as exc:
+            return result("unreadable", f"archived copy not read ({exc})")
+        try:
+            if holds(read(ev["url"]), ev["quote"]):
+                return result("missing", 'the page still says this, so it isn\'t "replaced"')
+        except Unreadable:
+            pass
+        return result("found")
     try:
         page = read(ev["url"])
     except Unreadable as exc:
