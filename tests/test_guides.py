@@ -10,7 +10,7 @@ import pytest
 
 import build
 import guide_format
-from conftest import DRAFT, GUIDE, ROOT, copy_project
+from conftest import BACKUP_GUIDE, DRAFT, GUIDE, ROOT, copy_project
 from htmlutil import Page, parse_file
 from test_quotes import FILLER, cq, web  # noqa: F401  (web is a fixture)
 from test_search import SITEMAP_NS, ld_of, meta, title_of
@@ -82,7 +82,8 @@ def test_the_deploy_command_never_asks_for_drafts():
 
 def test_publishing_a_guide_leaves_the_rest_of_the_site_alone(guided):
     before, after = files(guided["none"]), files(guided["published"])
-    assert set(after) - set(before) == {"guides/index.html", "guides/made-up/index.html"}
+    assert set(after) - set(before) == {"guides/index.html", "guides/made-up/index.html",
+                                        "guides/no-deadline/index.html"}
     assert set(before) <= set(after)
     pages = {n for n in before if n.endswith(".html")}
     changed = {n for n in before if before[n] != after[n]}
@@ -128,6 +129,40 @@ def test_internal_links_and_page_rules(guided, name):
                   test_site.test_one_h1_per_page_and_heading_order, test_site.test_header_on_every_page,
                   test_site.test_pages_are_small, test_site.test_tone_rules):
         check(guided[name])
+
+
+# ---- topics
+
+def test_guides_are_grouped_by_topic(guided, site):
+    out = guided["published"]
+    raw = (out / "guides" / "index.html").read_text(encoding="utf-8")
+    parts = raw.split('<h2 id="')[1:]
+    assert [part.split('"')[0] for part in parts] == ["deadlines", "backups"]
+    for part, slug in zip(parts, ("made-up", "no-deadline")):
+        assert re.findall(r'<h3><a href="/guides/([^"]+)/">', part) == [slug]
+    for slug, topic, name in (("made-up", "deadlines", "Deadlines"), ("no-deadline", "backups", "Backups")):
+        crumb = parse_file(out / "guides" / slug / "index.html").find("a", href=f"/guides/#{topic}")
+        assert len(crumb) == 1
+        items = ld_of(out, f"/guides/{slug}/")["BreadcrumbList"]["itemListElement"]
+        assert [i["name"] for i in items][:2] == ["Guides", name]
+
+
+def test_only_topics_with_a_guide_are_shown(tmp_path, today):
+    work = copy_project(tmp_path / "proj", {"made-up": GUIDE})
+    build.build_site(work, work / "dist", today)
+    index = parse_file(work / "dist" / "guides" / "index.html")
+    assert index.find("h2", id="deadlines") and not index.find("h2", id="backups")
+
+
+def test_changing_topic_keeps_the_address(tmp_path, today):
+    work = copy_project(tmp_path / "proj", {"made-up": GUIDE.replace("topic: deadlines", "topic: backups")})
+    assert build.build_site(work, work / "dist", today)["guides"] == [PATH]
+
+
+def test_a_guide_with_no_entry(guided, site):
+    page = parse_file(guided["published"] / "guides" / "no-deadline" / "index.html")
+    assert site["guide_notice_no_entry"] in page.text and "Deadline " not in page.text.split("A heading")[0]
+    assert "Vendor notice" not in page.text and "Another vendor's words." in page.text
 
 
 # ---- what a guide page says
@@ -176,7 +211,8 @@ def test_search_tags(guided, site, entries):
     assert "https://learn.microsoft.com/made-up" in graph["WebPage"]["citation"]
     found = {u.findtext(f"{SITEMAP_NS}loc"): u.findtext(f"{SITEMAP_NS}lastmod")
              for u in ET.parse(out / "sitemap.xml").getroot()}
-    assert found[site["base_url"] + PATH] == found[site["base_url"] + "/guides/"] == "2026-12-20"
+    assert found[site["base_url"] + PATH] == "2026-12-20"
+    assert found[site["base_url"] + "/guides/"] == found[site["base_url"] + "/guides/no-deadline/"] == "2026-12-21"
 
 
 def test_about_describes_guides_only_when_there_are_some(guided, site):
@@ -237,23 +273,25 @@ BODY = "An opening line."
     ("---\ntitle", "title", "must start with a header between two --- lines"),
     ("for: ", "audience: ", "line 4: 'audience: Offices"),
     ("reviewed: 2026-12-20\n", "", "the header has no reviewed"),
-    ("status: published", "status: Published", "line 7: status is 'Published', but must be draft or published"),
-    ("status: published", "status: published\nstatus: draft", "line 8: status is given twice"),
-    ("2026-12-20", "2026-13-20", "line 5: reviewed '2026-13-20' is not a real date"),
-    ("2026-12-20", "2999-01-01", "line 5: reviewed 2999-01-01 is later than the build date"),
-    ("reviewed: 2026-12-20", "reviewed:", "line 5: reviewed is empty, so this can't be published yet"),
+    ("status: published", "status: Published", "line 8: status is 'Published', but must be draft or published"),
+    ("status: published", "status: published\nstatus: draft", "line 9: status is given twice"),
+    ("2026-12-20", "2026-13-20", "line 6: reviewed '2026-13-20' is not a real date"),
+    ("2026-12-20", "2999-01-01", "line 6: reviewed 2999-01-01 is later than the build date"),
+    ("reviewed: 2026-12-20", "reviewed:", "line 6: reviewed is empty, so this can't be published yet"),
     ("for: Offices", "for: TODO Offices", "line 4: a TODO is left"),
     ("title: A made-up", "title: A **made-up**", "line 2: title: only plain words and {facts} here"),
     ("title: A made-up", "title: A very long and wordy and also tiresome made-up", "characters long, and the most is 60"),
     (SMTP + ", " + EWS, SMTP + ", exchange-online-ews", f"there is no entry 'exchange-online-ews'. Did you mean {EWS}?"),
-    (SMTP + ", " + EWS, "", "line 6: name at least one deadline entry"),
+    (SMTP + ", " + EWS, "", "line 7: a guide about deadlines names at least one entry"),
+    ("topic: deadlines", "topic: Backup", "line 5: topic is 'Backup', but must be one of guide_topics in site.json: deadlines"),
+    ("topic: deadlines\n", "", "the header has no topic"),
     # facts and dates
-    (BODY, "It starts in {date}.", f"line 11: {{date}} could mean any of this guide's entries. Say which: {{{SMTP}.date}}"),
+    (BODY, "It starts in {date}.", f"line 12: {{date}} could mean any of this guide's entries. Say which: {{{SMTP}.date}}"),
     (BODY, "By {gmail-gmailify-pop-fetch-removed.date}.", "is not in this guide's entries: line"),
     (BODY, f"By {{{SMTP}.deadline}}.", "isn't a fact. In a sentence, use: date, other_date"),
     (BODY, f"At {{{SMTP}.time}}.", f"{SMTP} doesn't give this"),
     (BODY, f"So {{{SMTP}.what_to_do}} it is.", "is whole sentences, so put it alone on a line"),
-    (BODY, "It starts in January 2027.", "line 11: 'January 2027' is a date or time typed by hand"),
+    (BODY, "It starts in January 2027.", "line 12: 'January 2027' is a date or time typed by hand"),
     (BODY, "It ends by March 31.", "'by March 31' is a date or time typed by hand"),
     (BODY, "It starts late January.", "'January' is a date or time typed by hand"),
     (BODY, "It starts in 2027.", "'in 2027' is a date or time typed by hand"),
@@ -270,8 +308,8 @@ BODY = "An opening line."
     ("(/)", "(https://groundedcontinuity.pages.dev/about/)", "leave out https://groundedcontinuity.pages.dev"),
     ("(/)", "(https://example.com/)", "is not on a vendor domain"),
     # format
-    (BODY, "# Big", "line 11: a heading is"),
-    (BODY, "Some <b>bold</b>.", "line 11: HTML"),
+    (BODY, "# Big", "line 12: a heading is"),
+    (BODY, "Some <b>bold</b>.", "line 12: HTML"),
     (BODY, "Some *italics*.", "a * that isn't part of **bold**"),
     (BODY, "See https://learn.microsoft.com/x now.", "a bare web address"),
     (BODY, "Write to me@example.com.", "an email address"),
@@ -281,9 +319,9 @@ BODY = "An opening line."
     ("- Another", "  - Another", "a list inside a list isn't supported"),
     ("over two lines -->", "over two lines", "has another comment inside it"),
     ("<!-- SECRET-INLINE -->", "<!-- SECRET-INLINE", "this comment is never closed"),
-    ("over two lines -->", "over --> two lines -->", "line 10: --> with no comment open"),
+    ("over two lines -->", "over --> two lines -->", "line 11: --> with no comment open"),
     # publishing
-    (BODY, "TODO: say something.", "line 11: a TODO is left, so this can't be published yet"),
+    (BODY, "TODO: say something.", "line 12: a TODO is left, so this can't be published yet"),
     ("## Second heading\n", "## Empty one\n<!-- only a note -->\n## Second heading\n", "nothing under the heading 'Empty one'"),
 ])
 def test_bad_guides_fail_with_a_useful_message(tmp_path, today, old, new, says):
@@ -295,7 +333,7 @@ def test_bad_guides_fail_with_a_useful_message(tmp_path, today, old, new, says):
 
 def test_one_mistake_gives_one_message(tmp_path, today):
     assert problems(tmp_path, today, GUIDE.replace(BODY, "It starts in {date}.")) == [
-        "guides/made-up.md, line 11: {date} could mean any of this guide's entries. Say which: "
+        "guides/made-up.md, line 12: {date} could mean any of this guide's entries. Say which: "
         f"{{{SMTP}.date}} or {{{EWS}.date}}"]
 
 
@@ -310,7 +348,20 @@ def test_two_guides_need_different_titles_and_descriptions(tmp_path, today):
                      for n, key in ((2, "title"), (3, "description"))]
 
 
+@pytest.mark.parametrize("old, new, says", [
+    ("Keep **two**", "By {date}, keep two", "{date}: this guide names no entry to take it from"),
+    ("Keep **two**", "Since 2019, keep two", "'Since 2019' is a date or time typed by hand"),
+    ("> source: https://learn.microsoft.com/made-up-backup\n> read: 2026-12-19\n", "",
+     "no linked entry stores this quote. For a quote from another page, add a > source: line"),
+])
+def test_a_guide_with_no_entry_is_held_to_the_same_rules(tmp_path, today, old, new, says):
+    assert old in BACKUP_GUIDE
+    [line] = problems(tmp_path, today, BACKUP_GUIDE.replace(old, new))
+    assert says in line
+
+
 @pytest.mark.parametrize("name, body, says", [
+    ("backups.md", BACKUP_GUIDE.encode(), "/guides/backups/ is kept free for a page about that topic"),
     ("Bad_Name.md", GUIDE.encode(), "the filename becomes the web address"),
     ("notes.txt", b"x", "only guide files, named SLUG.md, belong in this folder"),
     ("latin.md", "---\ntitle: caf\xe9".encode("latin-1"), "not saved as UTF-8 text"),
@@ -349,7 +400,7 @@ def test_quotes_stored_in_a_guide_are_checked(tmp_path, web, monkeypatch, capsys
     web["https://learn.microsoft.com/made-up"] = FILLER.encode()
     cq._read.cache_clear()
     assert cq.main(["guides/made-up"]) == 1
-    assert "MISSING: guides/made-up, line 24" in capsys.readouterr().out
+    assert "MISSING: guides/made-up, line 25" in capsys.readouterr().out
 
 
 def test_changed_guides_are_checked_on_a_pull_request(tmp_path, monkeypatch):

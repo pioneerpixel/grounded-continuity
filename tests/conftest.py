@@ -44,6 +44,7 @@ GUIDE = """---
 title: A made-up guide about {product}
 description: What the change of {date} means for a made-up office.
 for: Offices that test guides & "scanners"
+topic: deadlines
 reviewed: 2026-12-20
 entries: exchange-online-smtp-auth-basic-auth, exchange-online-ews-shutdown
 status: published
@@ -77,10 +78,28 @@ It starts in {exchange-online-smtp-auth-basic-auth.date}, and **not before**. Se
 """.replace("{product}", "{exchange-online-smtp-auth-basic-auth.product}").replace(
     "of {date}", "of {exchange-online-smtp-auth-basic-auth.date}")
 
+BACKUP_GUIDE = """---
+title: A made-up guide with no deadline
+description: Something about copies of files.
+for: Offices with files
+topic: backups
+reviewed: 2026-12-21
+entries:
+status: published
+---
+## A heading
+Keep **two** copies.
+
+> Another vendor's words.
+> source: https://learn.microsoft.com/made-up-backup
+> read: 2026-12-19
+"""
+
 DRAFT = """---
 title: SECRET-TITLE
 description: SECRET-DESCRIPTION
 for: SECRET-READERS
+topic: backups
 reviewed:
 entries: exchange-online-smtp-auth-basic-auth
 status: draft
@@ -106,7 +125,8 @@ def guided(tmp_path_factory, today) -> dict[str, Path]:
     """The site built without guides, with only a draft, with a published guide too, and as a preview."""
     out = {}
     for name, guides in {"none": {}, "draft": {"hidden-one": DRAFT},
-                         "published": {"made-up": GUIDE, "hidden-one": DRAFT}}.items():
+                         "published": {"made-up": GUIDE, "no-deadline": BACKUP_GUIDE,
+                                       "hidden-one": DRAFT}}.items():
         work = copy_project(tmp_path_factory.mktemp(name) / "proj", guides)
         out[name] = work / "dist"
         build.build_site(work, out[name], today)

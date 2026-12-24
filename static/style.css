@@ -168,7 +168,7 @@ blockquote a { color: var(--text); text-decoration-thickness: 1px; text-decorati
 .step { display: block; margin-top: 0.5rem; color: var(--muted); font-size: 0.9rem; }
 
 .guides { list-style: none; padding: 0; }
-.guides a { display: block; padding: 0.4rem 0; }
+.guides a { display: block; padding: 0.55rem 0; }
 .questions { margin-top: 2rem; }
 
 .back a { display: inline-flex; align-items: center; min-height: 44px; }

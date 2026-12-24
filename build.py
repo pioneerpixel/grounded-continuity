@@ -408,7 +408,8 @@ def guide_fact(name: str, entries: list[dict]) -> tuple[dict, str]:
                          + ", ".join(guide_format.BLOCK_FACTS))
     found = [e for e in entries if e["id"] == entry_id] if entry_id else entries
     if not found:
-        raise ValueError(f"{{{name}}}: {entry_id} is not in this guide's entries: line")
+        raise ValueError(f"{{{name}}}: " + (f"{entry_id} is not in this guide's entries: line" if entry_id else
+                                            "this guide names no entry to take it from"))
     if len(found) > 1:
         raise ValueError(f"{{{name}}} could mean any of this guide's entries. Say which: "
                          + " or ".join(f"{{{e['id']}.{key}}}" for e in found))
@@ -472,15 +473,22 @@ def check_guide(raw: guide_format.Guide, by_id: dict[str, dict], site: dict, tod
     header, bad = raw.header, raw.bad
     ids = [i.strip() for i in header["entries"].split(",") if i.strip()]
     entries = [by_id[i] for i in ids if i in by_id]
-    if not ids:
-        bad(raw.lines["entries"], "name at least one deadline entry, by its id")
+    topics = site["guide_topics"]
+    if header["topic"] not in topics:
+        bad(raw.lines["topic"], f"topic is {header['topic']!r}, but must be one of guide_topics in site.json: "
+                                + ", ".join(topics))
+    if raw.slug in topics:
+        raw.errors.append(f"{raw.file}: /guides/{raw.slug}/ is kept free for a page about that topic, "
+                          "so use another filename")
+    if not ids and header["topic"] == "deadlines":
+        bad(raw.lines["entries"], "a guide about deadlines names at least one entry, by its id")
     for i in dict.fromkeys(ids):
         if i not in by_id:
             near = difflib.get_close_matches(i, by_id, 1, 0.3)
             bad(raw.lines["entries"], f"there is no entry {i!r}" + (f". Did you mean {near[0]}?" if near else ""))
         elif ids.count(i) > 1:
             bad(raw.lines["entries"], f"{i} is listed twice")
-    known = len(entries) == len(ids) > 0  # otherwise every fact would fail for the same reason
+    known = len(entries) == len(ids)  # otherwise every fact would fail for the same reason
     if header["status"] not in ("draft", "published"):
         bad(raw.lines["status"], f"status is {header['status']!r}, but must be draft or published")
 
@@ -493,7 +501,7 @@ def check_guide(raw: guide_format.Guide, by_id: dict[str, dict], site: dict, tod
 
     if header["reviewed"]:
         day(raw.lines["reviewed"], "reviewed", header["reviewed"])
-    g = {"slug": raw.slug, "published": raw.published, "entries": entries,
+    g = {"slug": raw.slug, "topic": header["topic"], "published": raw.published, "entries": entries,
          "reviewed": header["reviewed"] or None, "blocks": raw.blocks, "quotes": {}}
     for key, most in (("title", GUIDE_TITLE_MAX), ("description", GUIDE_DESCRIPTION_MAX), ("for", None)):
         g[key] = header[key]
@@ -544,8 +552,8 @@ def check_guide(raw: guide_format.Guide, by_id: dict[str, dict], site: dict, tod
         elif known:
             g["quotes"][b.line], near = stored_quote(b.text, entries)
             if g["quotes"][b.line] is None:
-                bad(b.line, f'no linked entry stores this quote. Closest: "{near}". For a quote from another page, '
-                            "add a > source: line and a > read: line under it")
+                bad(b.line, "no linked entry stores this quote. " + (f'Closest: "{near}". ' if near else "")
+                            + "For a quote from another page, add a > source: line and a > read: line under it")
 
     if raw.published:
         for key in ("title", "description", "for", "reviewed"):
@@ -760,8 +768,9 @@ def entry_ld(site: dict, e: dict) -> str:
     return json_ld([breadcrumb_ld(site, breadcrumbs(site, e), entry_path(e)), page])
 
 
-def guide_crumbs(g: dict) -> list[tuple[str, str | None]]:
-    return [("Guides", "/guides/"), (g["title"], None)]
+def guide_crumbs(site: dict, g: dict) -> list[tuple[str, str | None]]:
+    """The topic is a level of the menu, not of the address, so a guide can move without breaking links."""
+    return [("Guides", "/guides/"), (site["guide_topics"][g["topic"]], f"/guides/#{g['topic']}"), (g["title"], None)]
 
 
 def guide_ld(site: dict, g: dict) -> str:
@@ -771,7 +780,7 @@ def guide_ld(site: dict, g: dict) -> str:
             "citation": list(dict.fromkeys(u for u in cited if u))}
     if g["reviewed"]:
         page["lastReviewed"] = g["reviewed"]
-    return json_ld([breadcrumb_ld(site, guide_crumbs(g), guide_path(g)), page])
+    return json_ld([breadcrumb_ld(site, guide_crumbs(site, g), guide_path(g)), page])
 
 
 def head_tags(site: dict, title: str, description: str, path: str | None, og_type: str) -> str:
@@ -1005,9 +1014,9 @@ def render_about(site: dict, today: date) -> str:
     history = f'<a href="{esc(site["repo_url"])}/commits/main">public change history</a>'
     guides = f"""
 <h2>What the guides are</h2>
-<p>The <a href="/guides/">guides</a> are our own plain-language help with some of these deadlines. They are kept apart from the entries: an entry holds only facts backed by the vendor's words, and a guide is our explanation. {esc(site["guide_authority"])}</p>
+<p>The <a href="/guides/">guides</a> are our own plain-language help for the same offices. They are kept apart from the entries: an entry holds only facts backed by the vendor's words, and a guide is our explanation. {esc(site["guide_authority"])}</p>
 <ul>
-<li>Each guide links to the entries it is about, and takes their dates from them.</li>
+<li>A guide about a deadline links to its entry, and takes the dates from it.</li>
 <li>A quote in a guide is the vendor's exact words, with a link to the page it is on.</li>
 <li>Each guide shows who it is for and when it was last reviewed.</li>
 </ul>""" if site.get("guides") else ""
@@ -1289,26 +1298,33 @@ def render_guide(site: dict, g: dict, today: date) -> str:
         if e["source_url"]:
             text = e["source_title"] or f"Vendor notice on {host_of(e['source_url'])}"
             rows.append(row("Vendor notice", f'<a class="notice" href="{esc(e["source_url"])}">{esc(text)}</a>'))
-    parts = [breadcrumb_nav(guide_crumbs(g)),
+    notice = site["guide_notice" if g["entries"] else "guide_notice_no_entry"]
+    parts = [breadcrumb_nav(guide_crumbs(site, g)),
              f'<h1>{esc(g["title"])}{"" if g["published"] else " (draft)"}</h1>',
              f'<p class="lead">{esc(g["description"])}</p>',
-             f'<p class="ask-it">{esc(site["guide_notice"])}</p>',
+             f'<p class="ask-it">{esc(notice)}</p>',
              '<dl class="key-facts">\n' + "\n".join(rows) + "\n</dl>"]
     parts += [guide_block(site, g, b) for b in g["blocks"]]
     parts.append(f'<p class="questions">{questions_line(site, g["title"], guide_path(g))}</p>')
     return shell(site, today, g["title"], g["description"], "\n".join(parts), path=guide_path(g),
-                 og_type="article", ld=guide_ld(site, g), name=g["title"], tagline=site["guide_notice"])
+                 og_type="article", ld=guide_ld(site, g), name=g["title"], tagline=notice)
 
 
 def render_guides(site: dict, guides: list[dict], today: date) -> str:
     def item(g: dict) -> str:
         reviewed = f" Last reviewed {fmt_day(parse_day(g['reviewed']))}." if g["reviewed"] else ""
-        return (f'<li><h2>{guide_link(g)}</h2>\n<p>{esc(g["description"])}</p>\n'
+        return (f'<li><h3>{guide_link(g)}</h3>\n<p>{esc(g["description"])}</p>\n'
                 f'<p class="cite">For: {esc(g["for"].rstrip("."))}.{reviewed}</p></li>')
+
+    def section(topic: str, name: str) -> str:
+        items = [item(g) for g in guides if g["topic"] == topic]
+        return (f'\n<section>\n<h2 id="{topic}">{esc(name)}</h2>\n<ul class="guides">\n'
+                + "\n".join(items) + "\n</ul>\n</section>") if items else ""
 
     title = site["guides_heading"]
     body = (f'<h1>{esc(title)}</h1>\n<p class="intro">{esc(site["guides_intro"])} '
-            f'{esc(site["guide_authority"])}</p>\n<ul class="guides">\n' + "\n".join(map(item, guides)) + "\n</ul>")
+            f'{esc(site["guide_authority"])}</p>'
+            + "".join(section(topic, name) for topic, name in site["guide_topics"].items()))
     return shell(site, today, title, site["guides_intro"], body, path="/guides/", name=title,
                  tagline=f"{site['guides_intro']} {site['guide_authority']}")
 

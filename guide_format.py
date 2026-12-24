@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
-HEADER = ("title", "description", "for", "reviewed", "entries", "status")
+HEADER = ("title", "description", "for", "topic", "reviewed", "entries", "status")
 # {name} alone on a line puts in the entry's own text for these
 BLOCK_FACTS = ("what_breaks", "who_is_affected", "what_to_do", "other_dates", "date_note")
 # {name} inside a sentence puts in a few words for these

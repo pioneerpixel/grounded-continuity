@@ -196,7 +196,7 @@ def test_a_guide_works_by_keyboard(page, guided_server):
             break
     page.keyboard.press("Enter")
     page.wait_for_url("**/guides/")
-    page.locator(".guides a").focus()
+    page.locator(".guides a").first.focus()
     page.keyboard.press("Enter")
     page.wait_for_url(f"**{GUIDE_URL}")
 
