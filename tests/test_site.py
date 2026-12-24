@@ -352,3 +352,16 @@ def test_header_on_every_page(site_dir):
         assert page.find("a", href="#main") and page.find("main", id="main")
         assert page.find("nav", **{"aria-label": "Main"})
         assert page.find("a", href="/about/")
+
+
+def test_header_marks_the_section_a_page_is_in(site_dir, guided):
+    for folder, guides in ((site_dir, (site_dir / "guides").exists()), (guided["published"], True)):
+        for page_path in all_pages(folder):
+            nav = page_path.read_text(encoding="utf-8").split('<nav aria-label="Main">')[1].split("</nav>")[0]
+            assert re.findall(r">([^<>]+)</a>", nav) == ["Deadlines"] + ["Guides"] * guides + ["About"]
+            marked = re.findall(r'aria-current="(\w+)">([^<]+)<', nav)
+            where = page_path.relative_to(folder).as_posix()
+            section = {"deadlines": "Deadlines", "vendors": "Deadlines", "index.html": "Deadlines",
+                       "guides": "Guides", "about": "About"}.get(where.split("/")[0])
+            exact = where in ("index.html", "guides/index.html", "about/index.html")
+            assert marked == ([("page" if exact else "true", section)] if section else []), where

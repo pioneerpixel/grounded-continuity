@@ -721,7 +721,7 @@ def json_ld(graph: list[dict]) -> str:
 
 def breadcrumbs(site: dict, e: dict) -> list[tuple[str, str | None]]:
     """(name, path) pairs; the last one is the page itself and has no path."""
-    crumbs: list[tuple[str, str | None]] = [("All deadlines", "/")]
+    crumbs: list[tuple[str, str | None]] = [("Deadlines", "/")]
     if e["vendor"] in site.get("vendor_pages", []):
         crumbs.append((e["vendor"], f"/vendors/{vendor_slug(e['vendor'])}/"))
     crumbs.append((entry_name(e), None))
@@ -864,14 +864,15 @@ def questions_line(site: dict, name: str, path: str) -> str:
 
 
 def site_nav(site: dict, path: str | None) -> str:
-    links = [("All deadlines", "/")]
-    links += [(v, f"/vendors/{vendor_slug(v)}/") for v in site.get("vendor_pages", [])]
+    """The sections of the site, with the one this page belongs to marked."""
+    links = [("Deadlines", "/", ("/deadlines/", "/vendors/"))]
     if site.get("guides"):
-        links.append(("Guides", "/guides/"))
-    links.append(("About", "/about/"))
+        links.append(("Guides", "/guides/", ("/guides/",)))
+    links.append(("About", "/about/", ()))
     items = ""
-    for name, href in links:
-        current = ' aria-current="page"' if href == path else ""
+    for name, href, inside in links:
+        current = (' aria-current="page"' if href == path else
+                   ' aria-current="true"' if path and path.startswith(inside) else "")
         items += f'<li><a href="{href}"{current}>{esc(name)}</a></li>'
     return f'<nav aria-label="Main"><ul>{items}</ul></nav>'
 
@@ -984,9 +985,16 @@ def render_home(site: dict, entries: list[dict], today: date) -> str:
     body = (f'<h1>{esc(site["home_heading"])}</h1>\n'
             f'<p class="intro">{esc(site["home_intro"])}</p>\n'
             + deadline_lists(entries, today)
-            + "\n" + follow_section(site))
+            + "\n" + vendor_section(entries) + follow_section(site))
     return shell(site, today, site["home_title"], site["home_description"], body,
                  path="/", ld=home_ld(site, entries), name=site["home_heading"])
+
+
+def vendor_section(entries: list[dict]) -> str:
+    names = [e["vendor"] for e in entries]
+    links = "".join(f'<p><a href="/vendors/{vendor_slug(v)}/">{esc(v)}: {names.count(v)} deadlines</a></p>\n'
+                    for v in vendor_pages(entries))
+    return f'<section class="follow">\n<h2>By vendor</h2>\n{links}</section>\n' if links else ""
 
 
 def follow_section(site: dict) -> str:

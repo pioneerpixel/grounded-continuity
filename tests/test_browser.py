@@ -162,14 +162,16 @@ def test_404_page_is_served(page, server):
 
 # ---- with a published guide
 
-def test_four_header_links_share_one_row_on_a_phone(page, guided_server):
-    page.set_viewport_size({"width": 375, "height": 812})
+@pytest.mark.parametrize("width", [320, 375])
+def test_header_links_share_one_row_on_a_phone(page, guided_server, width):
+    page.set_viewport_size({"width": width, "height": 812})
     page.goto(guided_server[0] + "/")
     use_wide_font(page)
     links = page.locator(".site-header nav a")
-    assert links.all_inner_texts() == ["All deadlines", "Microsoft", "Guides", "About"]
+    assert links.all_inner_texts() == ["Deadlines", "Guides", "About"]
     assert len({link.bounding_box()["y"] for link in links.all()}) == 1
-    assert page.locator("ol.deadlines li").first.bounding_box()["y"] <= 420
+    if width == 375:
+        assert page.locator("ol.deadlines li").first.bounding_box()["y"] <= 420
 
 
 @pytest.mark.parametrize("path", ENTRY_URLS)

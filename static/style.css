@@ -120,8 +120,6 @@ ol.deadlines .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 
   .lead { font-size: 1rem; line-height: 1.4; }
   .key-facts > div { grid-template-columns: 5rem minmax(0, 1fr); }
   .key-facts > #source { grid-template-columns: minmax(0, 1fr); }
-  /* a fourth header link has to share one row, or it pushes the first deadline down */
-  .site-header ul:has(li:nth-child(4)) { column-gap: 0.75rem; font-size: 0.9rem; }
 }
 
 .actions { display: flex; flex-wrap: wrap; column-gap: 1.25rem; margin: -0.5rem 0 0; }
