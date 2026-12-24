@@ -215,8 +215,8 @@ def check_quote(ev: dict, strict: bool = False) -> Result:
         try:
             if holds(read(ev["url"]), ev["quote"]):
                 return result("missing", 'the page still says this, so it isn\'t "replaced"')
-        except Unreadable:
-            pass
+        except Unreadable as exc:
+            return result("found", f"page unreadable ({exc}), so not checked that it has stopped saying this")
         return result("found")
     try:
         page = read(ev["url"])
