@@ -212,7 +212,8 @@ def test_replaced_wording_links_only_to_the_archived_copy(entries):
     ev = next(ev for ev in e["evidence"] if ev.get("replaced"))
     e = {**e, "evidence": sorted(e["evidence"], key=lambda x: not x.get("replaced"))}  # old wording first
     out = build.proof(e, "changes")
-    assert build.esc(build.highlight_url(ev["archive_url"], ev["quote"])) in out
+    # once, under its own quote: the "From ..." line must not borrow it
+    assert out.count(build.esc(build.highlight_url(ev["archive_url"], ev["quote"]))) == 1
     assert build.esc(build.highlight_url(ev["url"], ev["quote"])) + '"' not in out.replace(ev["archive_url"], "")
     assert "Earlier wording, since changed" in out
 
