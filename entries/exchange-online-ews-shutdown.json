@@ -19,13 +19,13 @@
       "applies_to": "Microsoft starts disabling EWS globally, in phases"
     }
   ],
-  "what_breaks": "Exchange Web Services (EWS) in Exchange Online is fully and permanently disabled. Microsoft started disabling it in phases from October 1, 2026. Microsoft says add-ins for Outlook, Excel, PowerPoint and Word that depend on EWS must move to supported alternatives, and that users might find deployed add-ins missing or the add-in list empty.",
+  "what_breaks": "Exchange Web Services (EWS) in Exchange Online is fully and permanently disabled. Microsoft started disabling it in phases from October 1, 2026. Microsoft says add-ins for Outlook, Excel, PowerPoint and Word that depend on EWS must move to supported alternatives, and that on an affected older Office client, users might find deployed add-ins missing or the add-in list empty.",
   "who_is_affected": "Exchange Online only, including Outlook, Excel, PowerPoint and Word add-ins that depend on EWS. Microsoft says the retirement doesn't apply to EWS in Exchange Server on-premises.",
   "what_to_do": "Microsoft's notice says to identify active EWS applications and migrate them to Microsoft Graph.",
   "source_url": "https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/deprecation-of-ews-exchange-online",
   "source_title": "Deprecation of Exchange Web Services in Exchange Online | Microsoft Learn",
   "source_last_updated": null,
-  "last_checked": "2026-12-23",
+  "last_checked": "2026-12-24",
   "evidence": [
     {
       "field": "date",
@@ -104,6 +104,14 @@
       "url": "https://learn.microsoft.com/en-us/office/dev/add-ins/concepts/faq-exchange-web-services",
       "page_last_updated": "2026-11-21",
       "retrieved_on": "2026-12-17",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "What behavior might users see on an affected older Office client?",
+      "url": "https://learn.microsoft.com/en-us/office/dev/add-ins/concepts/faq-exchange-web-services",
+      "page_last_updated": "2026-11-21",
+      "retrieved_on": "2026-12-24",
       "status": "CONFIRMED"
     },
     {

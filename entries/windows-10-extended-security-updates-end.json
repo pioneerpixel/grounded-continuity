@@ -19,13 +19,13 @@
       "applies_to": "End of the last Extended Security Updates year (Year 3) for commercial customers"
     }
   ],
-  "what_breaks": "Regular support for Windows 10 ended on October 14, 2025. Since then, critical and important security updates have come only through Microsoft's Extended Security Updates (ESU) program. The consumer program ends on October 12, 2027. Year 2 of the commercial program ends the same day.",
+  "what_breaks": "Microsoft says Windows 10 reached end of support on October 14, 2025. Its Extended Security Updates (ESU) program delivers critical and important security updates to enrolled Windows 10 PCs. The consumer program ends on October 12, 2027. Year 2 of the commercial program ends the same day.",
   "who_is_affected": "PCs running Windows 10, version 22H2 that are enrolled in ESU. The consumer program covers the Home, Professional, Pro Education and Workstations editions, and Microsoft says it can't be used in commercial scenarios. The commercial program covers Enterprise, Education, and Pro in commercial use.",
   "what_to_do": "Microsoft describes ESU as a way to keep using a Windows 10 PC while moving to Windows 11. For commercial customers, Microsoft says Year 3 licenses are only available to those who also have the licenses for the earlier years.",
   "source_url": "https://www.microsoft.com/en-us/windows/extended-security-updates",
   "source_title": "Windows 10 Extended Security Updates | Microsoft Windows",
   "source_last_updated": null,
-  "last_checked": "2026-12-22",
+  "last_checked": "2026-12-24",
   "evidence": [
     {
       "field": "date",
@@ -123,6 +123,15 @@
       "url": "https://news.microsoft.com/source/emea/2025/09/information-on-the-end-of-support-for-windows-10-in-switzerland/",
       "page_last_updated": "2026-06-25",
       "retrieved_on": "2026-12-22",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20260712115731/https://news.microsoft.com/source/emea/2025/09/information-on-the-end-of-support-for-windows-10-in-switzerland/"
+    },
+    {
+      "field": "changes",
+      "quote": "ESU support for personal devices will run from 15 October 2025 to 13 October 2026.",
+      "url": "https://news.microsoft.com/source/emea/2025/09/information-on-the-end-of-support-for-windows-10-in-switzerland/",
+      "page_last_updated": "2026-06-25",
+      "retrieved_on": "2026-12-24",
       "status": "CONFIRMED",
       "archive_url": "https://web.archive.org/web/20260712115731/https://news.microsoft.com/source/emea/2025/09/information-on-the-end-of-support-for-windows-10-in-switzerland/"
     }

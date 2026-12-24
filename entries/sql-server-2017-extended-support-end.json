@@ -2,7 +2,7 @@
   "id": "sql-server-2017-extended-support-end",
   "title": "SQL Server 2017: extended support ends",
   "search_title": "SQL Server 2017 end of support",
-  "summary": "Extended support ends for all editions, on Windows and Linux. Microsoft's SQL Server end-of-support page says to upgrade to a supported version.",
+  "summary": "Extended support ends for all editions, on Windows and Linux. Microsoft says there will then be no new security updates and no assisted support.",
   "kind": "support_ends",
   "vendor": "Microsoft",
   "product": "SQL Server 2017",
@@ -15,11 +15,11 @@
   "other_dates": [],
   "what_breaks": "Extended support for SQL Server 2017 ends. Microsoft's \"Ending Support in 2027\" page says there will then be no new security updates, no other updates, and no free or paid assisted support.",
   "who_is_affected": "SQL Server 2017 on Windows and on Linux, all editions.",
-  "what_to_do": "Microsoft's SQL Server end-of-support page says to upgrade to a supported version.",
+  "what_to_do": "Microsoft's SQL Server end-of-support page, marked as applying to SQL Server 2014 and 2016, lists options for a version that reaches end of support. They include upgrading to a current version and migrating to Azure.",
   "source_url": "https://learn.microsoft.com/en-us/lifecycle/products/sql-server-2017",
   "source_title": "SQL Server 2017 - Microsoft Lifecycle | Microsoft Learn",
   "source_last_updated": null,
-  "last_checked": "2026-12-23",
+  "last_checked": "2026-12-24",
   "evidence": [
     {
       "field": "date",
@@ -67,10 +67,34 @@
     },
     {
       "field": "what_to_do",
-      "quote": "Upgrade your SQL Server instance to a supported version",
+      "quote": "Applies to: SQL Server 2014 (12.x) SQL Server 2016 (13.x)",
       "url": "https://learn.microsoft.com/en-us/sql/sql-server/end-of-support/sql-server-end-of-support-overview?view=sql-server-ver17",
       "page_last_updated": null,
-      "retrieved_on": "2026-12-17",
+      "retrieved_on": "2026-12-24",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "When your SQL Server instance reaches the end of support, choose from the following options:",
+      "url": "https://learn.microsoft.com/en-us/sql/sql-server/end-of-support/sql-server-end-of-support-overview?view=sql-server-ver17",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-24",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Upgrade to a current version of SQL Server.",
+      "url": "https://learn.microsoft.com/en-us/sql/sql-server/end-of-support/sql-server-end-of-support-overview?view=sql-server-ver17",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-24",
+      "status": "CONFIRMED"
+    },
+    {
+      "field": "what_to_do",
+      "quote": "Migrate your SQL Server workload to Azure SQL Managed Instance, Azure SQL Database, or Azure Virtual Machine.",
+      "url": "https://learn.microsoft.com/en-us/sql/sql-server/end-of-support/sql-server-end-of-support-overview?view=sql-server-ver17",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-24",
       "status": "CONFIRMED"
     }
   ],
