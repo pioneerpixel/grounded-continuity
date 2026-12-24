@@ -2,14 +2,14 @@
   "id": "windows-server-2016-extended-support-end",
   "title": "Windows Server 2016: extended support ends",
   "search_title": "Windows Server 2016 end of support",
-  "summary": "Microsoft stops technical assistance, software updates and security fixes. It says the January 2027 security update is the last one.",
+  "summary": "Extended support ends. After that, Microsoft says monthly security updates continue only for servers enrolled in Extended Security Updates (ESU).",
   "kind": "support_ends",
   "vendor": "Microsoft",
   "product": "Windows Server 2016",
   "date": "2027-01-12",
   "date_precision": "day",
   "date_as_stated": null,
-  "date_note": "Microsoft gives two dates: January 12, 2027 on its \"Ending Support in 2027\" page, and January 13, 2027 on the Windows Server 2016 lifecycle page and in its Windows message center. We list the earlier one.",
+  "date_note": "Microsoft gives two dates: January 12, 2027 on its \"Ending Support in 2027\" page, and January 13, 2027 on the Windows Server 2016 lifecycle page and in its latest Windows message center reminders. We list the earlier one.",
   "time": null,
   "time_zone": null,
   "other_dates": [
@@ -19,13 +19,13 @@
       "applies_to": "End of the last paid Extended Security Updates (ESU) year (Standard and Datacenter editions)"
     }
   ],
-  "what_breaks": "Microsoft's support for Windows Server 2016 ends. After that, it gets no more technical assistance, software updates or security fixes from Microsoft. Microsoft says the January 2027 security update is the last one.",
+  "what_breaks": "Extended support for Windows Server 2016 ends. Microsoft says the January 2027 security update is the last one provided during extended support. After that, monthly security updates continue only for servers enrolled in Extended Security Updates (ESU).",
   "who_is_affected": "All editions of Windows Server 2016: Datacenter, Essentials, MultiPoint Premium and Standard.",
   "what_to_do": "Microsoft's notice says to plan to upgrade to Windows Server 2025. Microsoft also offers paid Extended Security Updates (ESU) for the Standard and Datacenter editions.",
   "source_url": "https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016",
   "source_title": "Windows Server 2016 - Microsoft Lifecycle | Microsoft Learn",
   "source_last_updated": null,
-  "last_checked": "2026-12-23",
+  "last_checked": "2026-12-24",
   "evidence": [
     {
       "field": "date",
@@ -82,6 +82,14 @@
       "archive_url": "https://web.archive.org/web/20261218123740/https://learn.microsoft.com/en-us/lifecycle/products/windows-server-2016"
     },
     {
+      "field": "other_dates",
+      "quote": "last resort paid option",
+      "url": "https://learn.microsoft.com/en-us/lifecycle/faq/extended-security-updates",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-24",
+      "status": "CONFIRMED"
+    },
+    {
       "field": "what_breaks",
       "quote": "Once a Microsoft operating system (OS) reaches the end of support, customers will no longer receive technical assistance, software updates, or security fixes.",
       "url": "https://learn.microsoft.com/en-us/lifecycle/faq/windows",
@@ -96,6 +104,15 @@
       "url": "https://learn.microsoft.com/en-us/windows/release-health/windows-message-center",
       "page_last_updated": null,
       "retrieved_on": "2026-12-23",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261217232940/https://learn.microsoft.com/en-us/windows/release-health/windows-message-center"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "After that date, monthly security updates will continue only for Windows Server 2016 devices enrolled in Extended Security Updates (ESU).",
+      "url": "https://learn.microsoft.com/en-us/windows/release-health/windows-message-center",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-24",
       "status": "CONFIRMED",
       "archive_url": "https://web.archive.org/web/20261217232940/https://learn.microsoft.com/en-us/windows/release-health/windows-message-center"
     },

@@ -13,13 +13,13 @@
   "time": null,
   "time_zone": null,
   "other_dates": [],
-  "what_breaks": "The IRS has retired its Filing Information Returns Electronically (FIRE) System, and says it no longer accepts information returns through it. From January 1, 2027, information returns filed electronically go through the Information Returns Intake System (IRIS). That includes current-year returns, prior-year returns and corrections.",
+  "what_breaks": "The IRS has retired its Filing Information Returns Electronically (FIRE) System, and says it no longer accepts information returns through it. From January 1, 2027, information returns filed electronically go through the Information Returns Intake System (IRIS). That includes current-year returns, prior-year returns and corrections. The IRS says IRIS takes returns for tax year 2022 and later.",
   "who_is_affected": "Anyone who files information returns, such as the Form 1099 series, with the IRS through FIRE. A Transmitter Control Code (TCC) issued for FIRE does not work for IRIS.",
   "what_to_do": "The IRS page says to apply for an IRIS Transmitter Control Code (TCC) to get started. The IRS also describes its IRIS Taxpayer Portal as a free, web-based filing system for up to 100 returns at a time.",
   "source_url": "https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire",
   "source_title": "Filing Information Returns Electronically (FIRE) | Internal Revenue Service",
   "source_last_updated": "2026-11-20",
-  "last_checked": "2026-12-22",
+  "last_checked": "2026-12-24",
   "evidence": [
     {
       "field": "date",
@@ -47,6 +47,24 @@
       "retrieved_on": "2026-12-22",
       "status": "CONFIRMED",
       "archive_url": "https://web.archive.org/web/20261220143738/https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "FIRE system retirement",
+      "url": "https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire",
+      "page_last_updated": "2026-11-20",
+      "retrieved_on": "2026-12-24",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261220143738/https://www.irs.gov/e-file-providers/filing-information-returns-electronically-fire"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "You can e-file information returns for tax year 2022 and later with the Information Returns Intake System (IRIS).",
+      "url": "https://www.irs.gov/filing/e-file-information-returns-with-iris",
+      "page_last_updated": "2026-12-14",
+      "retrieved_on": "2026-12-24",
+      "status": "CONFIRMED",
+      "archive_url": "https://web.archive.org/web/20261220150402/https://www.irs.gov/filing/e-file-information-returns-with-iris"
     },
     {
       "field": "who_is_affected",

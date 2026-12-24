@@ -29,13 +29,13 @@
       "applies_to": "RamQuest CCE shutdown"
     }
   ],
-  "what_breaks": "Qualia's timeline lists RamQuest CCE as read-only on December 31, 2027 and shut down on May 1, 2028. It lists RamQuest One as read-only on May 1, 2026 and shut down on November 1, 2027. Qualia's FAQ says both will then be \"retired and no longer available\". An April 2025 Qualia blog post says read-only licenses for both will remain available after the sunset dates, so customers can look up past records.",
+  "what_breaks": "Qualia's timeline lists RamQuest CCE as read-only on December 31, 2027 and shut down on May 1, 2028. It lists RamQuest One as read-only on May 1, 2026 and shut down on November 1, 2027. Qualia's FAQ says it will support CCE for three years and RamQuest One for one year, and that both will then be \"retired and no longer available\". An April 2025 Qualia blog post says read-only licenses for both will remain available after the sunset dates, so customers can look up past records.",
   "who_is_affected": "Title and escrow offices that use RamQuest CCE or RamQuest One. Qualia's timeline is headed \"Sunset Timelines for All RamQuest Customers\".",
   "what_to_do": "Qualia's FAQ says the timeline is meant to give customers time to evaluate their options. It says customers who choose to move to Qualia get a discount from list price. It also says Qualia will provide \"commercially reasonable access to historical data\", with details to be shared as it discusses transition plans.",
   "source_url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
   "source_title": "Customer FAQs",
   "source_last_updated": null,
-  "last_checked": "2026-12-22",
+  "last_checked": "2026-12-24",
   "evidence": [
     {
       "field": "date",
@@ -79,20 +79,20 @@
     },
     {
       "field": "what_breaks",
-      "quote": "After this period, these platforms will be retired and no longer available.",
-      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
-      "page_last_updated": null,
-      "retrieved_on": "2026-12-22",
-      "status": "CONFIRMED"
-    },
-    {
-      "field": "what_breaks",
       "quote": "Read-only licenses for legacy RamQuest systems (CCE, One, Horizon, and eClosing) will remain available even after official product sunset dates. Customers will be able to reference, search, and retrieve information as needed, without disruption to their operations.",
       "url": "https://blog.qualia.com/data-security-and-protection/",
       "page_last_updated": "2025-04-16",
       "retrieved_on": "2026-12-22",
       "status": "CONFIRMED",
       "archive_url": "https://web.archive.org/web/20260814150925/https://blog.qualia.com/data-security-and-protection/"
+    },
+    {
+      "field": "what_breaks",
+      "quote": "we will continue to support RamQuest CCE for a three-year period and RamQuest One for one year. After this period, these platforms will be retired and no longer available.",
+      "url": "https://learn.qualia.com/hubfs/Customer%20FAQs%20FY25Q1%20-%20January%2028/RamQuest%20Customer%20FAQ.pdf",
+      "page_last_updated": null,
+      "retrieved_on": "2026-12-24",
+      "status": "CONFIRMED"
     },
     {
       "field": "who_is_affected",
