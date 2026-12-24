@@ -17,22 +17,28 @@ MEDIUMS = ["social", "email", "referral", "calendar", "feed", "print"]
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Make a tagged link to a page of the site.")
-    ap.add_argument("path", help="a page of the site, such as /deadlines/<id>/")
+    ap.add_argument("path", help="a page of the site, such as /deadlines/<id>/ or /guides/<slug>/")
     ap.add_argument("--source", required=True, help="where the link sits")
     ap.add_argument("--medium", required=True, choices=MEDIUMS)
     ap.add_argument("--campaign", required=True, help="why it was posted")
     args = ap.parse_args(argv)
 
-    entries, errors = build.load_all(ROOT, build.today_pacific())
+    site, today = build.load_site(ROOT), build.today_pacific()
+    entries, errors = build.load_all(ROOT, today)
+    guides, wrong = build.load_guides(ROOT, entries, site, today) if not errors else ([], [])
+    errors += wrong
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1
-    pages = build.page_paths(entries)
+    if args.path in [build.guide_path(g) for g in guides if not g["published"]]:
+        print(f"{args.path} is still a draft, so the link would lead nowhere. Publish it first.", file=sys.stderr)
+        return 1
+    pages = build.page_paths(entries, [g for g in guides if g["published"]])
     if args.path not in pages:
         print(f"{args.path!r} is not a page the build makes. Pages:\n  " + "\n  ".join(pages), file=sys.stderr)
         return 1
     try:
-        print(build.tagged_url(build.load_site(ROOT), args.path, args.source, args.medium, args.campaign))
+        print(build.tagged_url(site, args.path, args.source, args.medium, args.campaign))
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 1

@@ -2,9 +2,9 @@
 """Check that every stored quote is on the vendor's page it cites.
 
 Usage:
-  python tools/check_quotes.py                 every entry
-  python tools/check_quotes.py ID [ID ...]     these entries
-  python tools/check_quotes.py --since REF     entries changed since a git ref (implies --strict)
+  python tools/check_quotes.py                 every entry and guide
+  python tools/check_quotes.py ID [ID ...]     these entries; a guide is guides/SLUG
+  python tools/check_quotes.py --since REF     those changed since a git ref (implies --strict)
   python tools/check_quotes.py --text URL      print a page's text, to copy a quote from
 
 A quote passes when its words and numbers are on the page, next to each other and in the same
@@ -34,6 +34,10 @@ from typing import NamedTuple
 ROOT = Path(__file__).resolve().parent.parent
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+sys.path.insert(0, str(ROOT))
+
+import guide_format  # noqa: E402
+
 FEWEST_WORDS = 40  # a page with less text than this is a block notice or an empty shell
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
@@ -244,6 +248,14 @@ def check_entry(entry: dict, strict: bool = False) -> list[Result]:
     return [check_quote(ev, strict) for ev in entry["evidence"]]
 
 
+def load(name: str) -> dict:
+    """An entry, or the quotes a guide stores itself. Its other quotes are the entry's, checked there."""
+    if name.startswith("guides/"):
+        text = (ROOT / f"{name}.md").read_text(encoding="utf-8-sig")
+        return {"evidence": guide_format.parse(f"{name}.md", text).own_quotes()}
+    return json.loads((ROOT / "entries" / f"{name}.json").read_text(encoding="utf-8"))
+
+
 def failures(results: list[Result], strict: bool) -> list[Result]:
     return [r for r in results if r.state == "missing" or (strict and r.state == "unreadable")]
 
@@ -255,16 +267,23 @@ def describe(entry_id: str, r: Result) -> str:
 # ---------------------------------------------------------------- command line
 
 def changed_since(ref: str) -> list[str]:
-    done = subprocess.run(["git", "diff", "--name-only", "--diff-filter=d", ref, "--", "entries/"],
+    done = subprocess.run(["git", "diff", "--name-only", "--diff-filter=d", ref, "--", "entries/", "guides/"],
                           cwd=ROOT, capture_output=True, text=True, check=True)
-    return [Path(line).stem for line in done.stdout.splitlines() if line.endswith(".json")]
+    lines = done.stdout.splitlines()
+    return ([Path(line).stem for line in lines if line.endswith(".json")]
+            + [line.removesuffix(".md") for line in lines if line.endswith(".md")])
+
+
+def everything() -> list[str]:
+    return (sorted(p.stem for p in (ROOT / "entries").glob("*.json"))
+            + sorted(f"guides/{p.stem}" for p in (ROOT / "guides").glob("*.md")))
 
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(encoding="utf-8")  # quotes must survive a Windows console
     ap = argparse.ArgumentParser(description="Check that every stored quote is on the page it cites.")
-    ap.add_argument("ids", nargs="*", help="entry ids (default: all)")
-    ap.add_argument("--since", metavar="REF", help="only entries changed since this git ref; implies --strict")
+    ap.add_argument("ids", nargs="*", help="entry ids, or guides/SLUG (default: all)")
+    ap.add_argument("--since", metavar="REF", help="only what changed since this git ref; implies --strict")
     ap.add_argument("--strict", action="store_true",
                     help="also fail on a page that can't be read, and check archived copies")
     ap.add_argument("--text", metavar="URL", help="print the page's text and stop")
@@ -279,18 +298,17 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     strict = args.strict or bool(args.since)
-    ids = args.ids or (changed_since(args.since) if args.since
-                       else sorted(p.stem for p in (ROOT / "entries").glob("*.json")))
+    ids = args.ids or (changed_since(args.since) if args.since else everything())
     count, bad = 0, 0
     for entry_id in ids:
-        entry = json.loads((ROOT / "entries" / f"{entry_id}.json").read_text(encoding="utf-8"))
-        results = check_entry(entry, strict)
+        results = check_entry(load(entry_id), strict)
         count += len(results)
         bad += len(failures(results, strict))
         for r in results:
             if r.note:
                 print(describe(entry_id, r))
-    print(f"{count} quotes in {len(ids)} entries checked, {bad} failed.")
+    guides = sum(i.startswith("guides/") for i in ids)
+    print(f"{count} quotes in {len(ids) - guides} entries and {guides} guides checked, {bad} failed.")
     return 1 if bad else 0
 
 

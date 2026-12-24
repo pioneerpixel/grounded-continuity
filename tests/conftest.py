@@ -40,6 +40,101 @@ def entries(today) -> list[dict]:
     return loaded
 
 
+GUIDE = """---
+title: A made-up guide about {product}
+description: What the change of {date} means for a made-up office.
+for: Offices that test guides & "scanners"
+topic: vendor-changes
+reviewed: 2026-12-20
+entries: exchange-online-smtp-auth-basic-auth, exchange-online-ews-shutdown
+status: published
+---
+<!-- SECRET-NOTE
+over two lines -->
+An opening line.
+
+## First heading about {exchange-online-smtp-auth-basic-auth.vendor}
+It starts in {exchange-online-smtp-auth-basic-auth.date}, and **not before**. See
+[the list](/) and [Microsoft's page](https://learn.microsoft.com/en-us/exchange/).
+
+{exchange-online-smtp-auth-basic-auth.who_is_affected}
+
+{exchange-online-smtp-auth-basic-auth.other_dates}
+
+> We recommend using Modern authentication (OAuth)
+> to connect to our service.
+
+> Words only this guide quotes.
+> source: https://learn.microsoft.com/made-up
+> read: 2026-12-19
+
+## Second heading
+- One item
+  that goes on <!-- SECRET-INLINE -->
+- Another
+
+1. Step one
+2. Step two
+""".replace("{product}", "{exchange-online-smtp-auth-basic-auth.product}").replace(
+    "of {date}", "of {exchange-online-smtp-auth-basic-auth.date}")
+
+BACKUP_GUIDE = """---
+title: A made-up guide with no deadline
+description: Something about copies of files.
+for: Offices with files
+topic: backups
+reviewed: 2026-12-21
+entries:
+status: published
+---
+## A heading
+Keep **two** copies.
+
+> Another vendor's words.
+> source: https://learn.microsoft.com/made-up-backup
+> read: 2026-12-19
+"""
+
+DRAFT = """---
+title: SECRET-TITLE
+description: SECRET-DESCRIPTION
+for: SECRET-READERS
+topic: backups
+reviewed:
+entries: exchange-online-smtp-auth-basic-auth
+status: draft
+---
+## SECRET-HEADING
+TODO: SECRET-TEXT, see [About](/about/)
+"""
+
+
+def copy_project(work: Path, guides: dict[str, str]) -> Path:
+    """A copy of the project with only these guides, {slug: text}."""
+    import shutil
+    shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(
+        "dist", "preview", "private", "guides", "__pycache__", ".pytest_cache", ".git", ".claude", ".github"))
+    (work / "guides").mkdir()
+    for slug, text in guides.items():
+        (work / "guides" / f"{slug}.md").write_text(text, encoding="utf-8")
+    return work
+
+
+@pytest.fixture(scope="session")
+def guided(tmp_path_factory, today) -> dict[str, Path]:
+    """The site built without guides, with only a draft, with a published guide too, and as a preview."""
+    out = {}
+    for name, guides in {"none": {}, "draft": {"hidden-one": DRAFT},
+                         "published": {"made-up": GUIDE, "no-deadline": BACKUP_GUIDE,
+                                       "hidden-one": DRAFT}}.items():
+        work = copy_project(tmp_path_factory.mktemp(name) / "proj", guides)
+        out[name] = work / "dist"
+        build.build_site(work, out[name], today)
+    out["preview"] = work / "preview"
+    build.build_site(work, out["preview"], today, drafts=True)
+    return out
+
+
 @pytest.fixture(scope="session")
 def sourceless(tmp_path_factory, today):
     """A copy of the project with one entry's source removed, built.

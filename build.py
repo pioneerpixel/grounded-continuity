@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the Grounded Continuity static site into dist/.
 
-Usage: python build.py [--today YYYY-MM-DD] [--out PATH]
+Usage: python build.py [--today YYYY-MM-DD] [--out PATH] [--drafts]
 
 Loading, validation and date logic are plain functions so the tests and the
 add-deadline skill reuse exactly the same rules (SPEC.md sections 3.5, 5.3).
@@ -9,6 +9,7 @@ add-deadline skill reuse exactly the same rules (SPEC.md sections 3.5, 5.3).
 from __future__ import annotations
 
 import argparse
+import difflib
 import html
 import json
 import re
@@ -20,6 +21,8 @@ from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from jsonschema import Draft202012Validator
+
+import guide_format
 
 ROOT = Path(__file__).resolve().parent
 PACIFIC = ZoneInfo("America/Los_Angeles")
@@ -370,6 +373,238 @@ def load_all(root: Path, today: date) -> tuple[list[dict], list[str]]:
     return entries, errors
 
 
+# ---------------------------------------------------------------- guides
+
+# {name} alone on a line of a guide: the box's label, and the evidence fields behind it
+BLOCK_LABELS = {"what_breaks": ("What changes", ("what_breaks",)),
+                "who_is_affected": ("Who this affects", ("who_is_affected",)),
+                "what_to_do": ("What the vendor says to do", ("what_to_do",)),
+                "other_dates": ("Other dates", ("other_dates",)),
+                "date_note": ("About the date", ("date", "time"))}
+GUIDE_TITLE_MAX, GUIDE_DESCRIPTION_MAX = 60, 160
+_FULL_MONTH = "January|February|April|June|July|August|September|October|November|December"
+_ANY_MONTH = "(?:" + "|".join(f"{m}|{m[:3]}" for m in MONTHS) + r"|Sept)\b\.?"
+# March and May are also ordinary words, and "Office 2019" is a product, so those need a clue beside them
+_TYPED_DATE = re.compile(
+    rf"(?i:\b(?:{_FULL_MONTH})\b(?:\s+\d[\d, ]*\d|\s+\d)?)"
+    rf"|\b{_ANY_MONTH}\s+(?:of\s+)?\d{{1,4}}\b"
+    rf"|\b\d{{1,2}}(?:st|nd|rd|th)?\s+(?:of\s+)?{_ANY_MONTH}"
+    r"|\b(?:[Ii]n|[Bb]y|[Uu]ntil|[Ss]ince|[Bb]efore|[Aa]fter|[Dd]uring|[Ee]arly|[Ll]ate|[Ee]nd of"
+    r"|[Ff]rom|[Ss]tarting|[Mm]onth of)\s+(?:March|May|20\d\d)\b(?:\s+\d[\d, ]*\d|\s+\d)?"
+    r"|\b(?i:march|may)\s+20\d\d\b"
+    r"|\b(?:[Ii]n|[Bb]y|[Uu]ntil|[Bb]efore|[Aa]fter|[Ff]rom|[Dd]ue|[Oo]n)\s+\d{1,2}/\d{1,2}\b"
+    r"|\b(?:Q[1-4]|(?i:spring|summer|autumn|fall|winter))\s+(?:of\s+)?20\d\d\b"
+    r"|\b\d{1,2}\.\d{1,2}\.20\d\d\b"
+    r"|\b\d{1,2}\s?(?i:[ap]\.?m)\b"
+    r"|\b20\d\d-\d\d(?:-\d\d)?\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b"
+    r"|\b\d{1,2}:\d{2}\b")
+
+
+def guide_path(g: dict) -> str:
+    return f"/guides/{g['slug']}/"
+
+
+def guide_fact(name: str, entries: list[dict]) -> tuple[dict, str]:
+    """The entry and field that {name}, or {entry-id.name}, stands for. ValueError says what is wrong."""
+    entry_id, _, key = name.strip().rpartition(".")
+    if key not in guide_format.INLINE_FACTS + guide_format.BLOCK_FACTS:
+        raise ValueError(f"{{{name}}} isn't a fact. In a sentence, use: "
+                         + ", ".join(guide_format.INLINE_FACTS) + ". Alone on a line, use: "
+                         + ", ".join(guide_format.BLOCK_FACTS))
+    found = [e for e in entries if e["id"] == entry_id] if entry_id else entries
+    if not found:
+        raise ValueError(f"{{{name}}}: " + (f"{entry_id} is not in this guide's entries: line" if entry_id else
+                                            "this guide names no entry to take it from"))
+    if len(found) > 1:
+        raise ValueError(f"{{{name}}} could mean any of this guide's entries. Say which: "
+                         + " or ".join(f"{{{e['id']}.{key}}}" for e in found))
+    e = found[0]
+    if key == "other_date" and len(e["other_dates"]) != 1:
+        n = len(e["other_dates"])
+        raise ValueError(f"{{{name}}}: {e['id']} has {n or 'no'} other dates"
+                         + (", so put {other_dates} alone on a line to show them all" if n else ""))
+    if key != "other_date" and not e[key]:
+        raise ValueError(f"{{{name}}}: {e['id']} doesn't give this")
+    return e, key
+
+
+def fact_words(site: dict, name: str, entries: list[dict]) -> tuple[str, str | None]:
+    """A fact for use in a sentence, and the date it gives if it is one."""
+    e, key = guide_fact(name, entries)
+    if key in guide_format.BLOCK_FACTS:
+        raise ValueError(f"{{{name}}} is whole sentences, so put it alone on a line")
+    if key == "time":
+        return fmt_time_line(e, site), None
+    if key in ("vendor", "product"):
+        return e[key], None
+    day = e["date"] if key == "date" else e["other_dates"][0]["date"]
+    return fmt_date(day), day
+
+
+def fill_words(site: dict, text: str, entries: list[dict]) -> str:
+    """A header line as plain text, with its facts filled in."""
+    out = ""
+    for part in guide_format.inline(text):
+        if part[0] not in ("text", "fact", "kept"):
+            raise ValueError("only plain words and {facts} here, no **bold** or links")
+        out += fact_words(site, part[1], entries)[0] if part[0] == "fact" else part[1]
+    return out
+
+
+def stored_quote(words: str, entries: list[dict]) -> tuple[dict | None, str]:
+    """The entry's evidence with exactly these words. If there is none, the closest words it has."""
+    evidence = {" ".join(ev["quote"].split()): ev for e in entries for ev in e["evidence"]
+                if ev["status"] == "CONFIRMED" and not ev.get("replaced")}
+    if words in evidence:
+        return evidence[words], words
+    return None, max(evidence, key=lambda q: difflib.SequenceMatcher(None, words, q).ratio(), default="")
+
+
+def link_problem(url: str, site: dict, pages: set[str], drafts: set[str]) -> str | None:
+    if url in pages:
+        return None
+    if url in drafts:
+        return f"{url} is only a draft, so the link would lead nowhere"
+    if url.startswith(site["base_url"]):
+        return f"{url}: leave out {site['base_url']}, so the link still works if the address changes"
+    if url.startswith("/"):
+        return f"{url} is not a page of this site. A page's address starts and ends with /"
+    return url_problem(url, site)
+
+
+def check_guide(raw: guide_format.Guide, by_id: dict[str, dict], site: dict, today: date,
+                pages: set[str], drafts: set[str]) -> tuple[dict, list[str]]:
+    """What the pages need from one guide, and everything wrong with it."""
+    header, bad = raw.header, raw.bad
+    ids = [i.strip() for i in header["entries"].split(",") if i.strip()]
+    entries = [by_id[i] for i in ids if i in by_id]
+    topics = site["guide_topics"]
+    if header["topic"] not in topics:
+        bad(raw.lines["topic"], f"topic is {header['topic']!r}, but must be one of guide_topics in site.json: "
+                                + ", ".join(topics))
+    if raw.slug in topics:
+        raw.errors.append(f"{raw.file}: /guides/{raw.slug}/ is kept free for a page about that topic, "
+                          "so use another filename")
+    if not ids and header["topic"] == "vendor-changes":
+        bad(raw.lines["entries"], "a guide about vendor changes names at least one entry, by its id")
+    for i in dict.fromkeys(ids):
+        if i not in by_id:
+            near = difflib.get_close_matches(i, by_id, 1, 0.3)
+            bad(raw.lines["entries"], f"there is no entry {i!r}" + (f". Did you mean {near[0]}?" if near else ""))
+        elif ids.count(i) > 1:
+            bad(raw.lines["entries"], f"{i} is listed twice")
+    known = len(entries) == len(ids)  # otherwise every fact would fail for the same reason
+    if header["status"] not in ("draft", "published"):
+        bad(raw.lines["status"], f"status is {header['status']!r}, but must be draft or published")
+
+    def day(line: int, label: str, value: str) -> None:
+        try:
+            if parse_day(value) > today:
+                bad(line, f"{label} {value} is later than the build date {today}")
+        except ValueError:
+            bad(line, f"{label} {value!r} is not a real date written YYYY-MM-DD")
+
+    if header["reviewed"]:
+        day(raw.lines["reviewed"], "reviewed", header["reviewed"])
+    g = {"slug": raw.slug, "topic": header["topic"], "published": raw.published, "entries": entries,
+         "reviewed": header["reviewed"] or None, "blocks": raw.blocks, "quotes": {}}
+    for key, most in (("title", GUIDE_TITLE_MAX), ("description", GUIDE_DESCRIPTION_MAX), ("for", None)):
+        g[key] = header[key]
+        if known:
+            try:
+                g[key] = fill_words(site, header[key], entries)
+            except ValueError as exc:
+                bad(raw.lines[key], f"{key}: {exc}")
+        if most and len(g[key]) > most:
+            bad(raw.lines[key], f"{key} is {len(g[key])} characters long, and the most is {most}")
+
+    if not raw.published:
+        pages, drafts = pages | drafts, set()  # a draft may link to another one
+    in_header = [(raw.lines[k], header[k]) for k in ("title", "description", "for")]
+    for line, text in in_header + raw.texts():
+        words = ""
+        for part in guide_format.walk(guide_format.inline(text)):
+            words += part[1] if part[0] == "text" else " \ufffc " if part[0] in ("fact", "kept") else ""
+            if part[0] == "link" and (problem := link_problem(part[2], site, pages, drafts)):
+                bad(line, problem)
+            if part[0] == "fact" and known and (line, text) not in in_header:
+                try:
+                    fact_words(site, part[1], entries)
+                except ValueError as exc:
+                    bad(line, str(exc))
+        if m := _TYPED_DATE.search(words):
+            bad(line, f"{m[0].strip()!r} is a date or time typed by hand, which goes wrong when the entry changes. "
+                      "Use {date}, {other_date} or {time}, or quote the vendor with >. "
+                      "If it isn't a date from the vendor, write {keep: the words}")
+
+    own = {ev["field"]: ev for ev in raw.own_quotes()}
+    for b in raw.blocks:
+        if b.kind == "fact" and known:
+            try:
+                guide_fact(b.text, entries)
+            except ValueError as exc:
+                bad(b.line, str(exc))
+        if b.kind != "quote" or not b.text:
+            continue
+        if b.source:
+            g["quotes"][b.line] = own[f"line {b.line}"]
+            if problem := url_problem(b.source, site):
+                bad(b.line, f"source: {problem}")
+            day(b.line, "read:", b.read)
+            if b.archive and not re.fullmatch(r"https://web\.archive\.org/web/\d{14}/https://\S+", b.archive):
+                bad(b.line, f"archive: {b.archive} is not a Wayback Machine copy")
+            elif b.archive and (problem := archive_problem(b.archive, b.source)):
+                bad(b.line, f"archive: {problem}")
+        elif known:
+            g["quotes"][b.line], near = stored_quote(b.text, entries)
+            if g["quotes"][b.line] is None:
+                bad(b.line, "no linked entry stores this quote. " + (f'Closest: "{near}". ' if near else "")
+                            + "For a quote from another page, add a > source: line and a > read: line under it")
+
+    if raw.published:
+        for key in ("title", "description", "for", "reviewed"):
+            if not header[key]:
+                bad(raw.lines[key], f"{key} is empty, so this can't be published yet")
+        for line, text in in_header + raw.texts():
+            if re.search(r"\btodo\b", text, re.I):
+                bad(line, "a TODO is left, so this can't be published yet")
+        for b, after in zip(raw.blocks, raw.blocks[1:] + [None]):
+            if b.kind == "heading" and (after is None or after.kind == "heading"):
+                bad(b.line, f"nothing under the heading {b.text!r}, so this can't be published yet")
+        if not any(b.kind == "heading" for b in raw.blocks):
+            raw.errors.append(f"{raw.file}: no ## headings, so this can't be published yet")
+    g["title"] = g["title"] or f"{raw.slug} (no title yet)"
+    return g, raw.errors
+
+
+def load_guides(root: Path, entries: list[dict], site: dict, today: date) -> tuple[list[dict], list[str]]:
+    """Load and validate every guides/*.md, drafts too, latest review first. Returns (guides, errors)."""
+    parsed, errors = guide_format.read_guides(root)
+    live = {f"/guides/{g.slug}/" for g in parsed if g.published}
+    drafts = {f"/guides/{g.slug}/" for g in parsed if not g.published}
+    (live or drafts).add("/guides/")
+    pages = set(page_paths(entries)) | {"/deadlines.json", "/deadlines.ics", "/feed.xml"} | live
+    by_id = {e["id"]: e for e in entries}
+    taken = {"title": {entry_title(site, e): f"entries/{e['id']}.json" for e in entries},
+             "description": {entry_description(e): f"entries/{e['id']}.json" for e in entries}}
+    guides = []
+    for raw in parsed:
+        if set(raw.header) != set(guide_format.HEADER):
+            errors += raw.errors
+            continue
+        g, problems = check_guide(raw, by_id, site, today, pages, drafts)
+        if raw.published:
+            for key, seen in taken.items():
+                if g[key] in seen:
+                    raw.bad(raw.lines[key], f"its {key} is the same as the one of {seen[g[key]]}")
+                seen.setdefault(g[key], raw.file)
+        errors += problems
+        guides.append(g)
+    guides.sort(key=lambda g: g["title"])
+    guides.sort(key=lambda g: g["reviewed"] or "", reverse=True)
+    return guides, errors
+
+
 # ---------------------------------------------------------------- html helpers
 
 def esc(s: str) -> str:
@@ -438,10 +673,11 @@ def entry_path(entry: dict) -> str:
     return f"/deadlines/{entry['id']}/"
 
 
-def page_paths(entries: list[dict]) -> list[str]:
-    """Every page the build writes, apart from the 404."""
+def page_paths(entries: list[dict], guides: list[dict] = ()) -> list[str]:
+    """Every page the build writes, apart from the 404. Pass only the guides it shows."""
     return (["/"] + [entry_path(e) for e in entries]
-            + [f"/vendors/{vendor_slug(v)}/" for v in vendor_pages(entries)] + ["/about/"])
+            + [f"/vendors/{vendor_slug(v)}/" for v in vendor_pages(entries)]
+            + (["/guides/"] if guides else []) + [guide_path(g) for g in guides] + ["/about/"])
 
 
 def entry_name(e: dict) -> str:
@@ -491,7 +727,7 @@ def json_ld(graph: list[dict]) -> str:
 
 def breadcrumbs(site: dict, e: dict) -> list[tuple[str, str | None]]:
     """(name, path) pairs; the last one is the page itself and has no path."""
-    crumbs: list[tuple[str, str | None]] = [("All deadlines", "/")]
+    crumbs: list[tuple[str, str | None]] = [("Deadlines", "/")]
     if e["vendor"] in site.get("vendor_pages", []):
         crumbs.append((e["vendor"], f"/vendors/{vendor_slug(e['vendor'])}/"))
     crumbs.append((entry_name(e), None))
@@ -517,27 +753,49 @@ def home_ld(site: dict, entries: list[dict]) -> str:
                      "description": site["home_description"]}, dataset])
 
 
+def breadcrumb_ld(site: dict, crumbs: list[tuple[str, str | None]], own_path: str) -> dict:
+    return {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i, "name": name, "item": abs_url(site, path or own_path)}
+        for i, (name, path) in enumerate(crumbs, 1)]}
+
+
+def breadcrumb_nav(crumbs: list[tuple[str, str | None]]) -> str:
+    items = "".join(f'<li><a href="{esc(path)}">{esc(name)}</a></li>' if path
+                    else f'<li aria-current="page">{esc(name)}</li>' for name, path in crumbs)
+    return f'<nav class="breadcrumb" aria-label="Breadcrumb"><ol>{items}</ol></nav>'
+
+
 def entry_ld(site: dict, e: dict) -> str:
     url = abs_url(site, entry_path(e))
-    crumbs = [(name, abs_url(site, path or entry_path(e))) for name, path in breadcrumbs(site, e)]
     page = {"@type": "WebPage", "name": entry_title(site, e), "url": url,
             "description": entry_description(e), "citation": source_urls(e)}
     if lastmod(e):
         page["dateModified"] = lastmod(e)
-    return json_ld([
-        {"@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": i, "name": name, "item": item}
-            for i, (name, item) in enumerate(crumbs, 1)]},
-        page])
+    return json_ld([breadcrumb_ld(site, breadcrumbs(site, e), entry_path(e)), page])
+
+
+def guide_crumbs(site: dict, g: dict) -> list[tuple[str, str | None]]:
+    """The topic is a level of the menu, not of the address, so a guide can move without breaking links."""
+    return [("Guides", "/guides/"), (site["guide_topics"][g["topic"]], f"/guides/#{g['topic']}"), (g["title"], None)]
+
+
+def guide_ld(site: dict, g: dict) -> str:
+    cited = [e["source_url"] for e in g["entries"]] + [ev["url"] for ev in g["quotes"].values()]
+    page = {"@type": "WebPage", "name": g["title"], "url": abs_url(site, guide_path(g)),
+            "description": g["description"], "audience": {"@type": "Audience", "audienceType": g["for"]},
+            "citation": list(dict.fromkeys(u for u in cited if u))}
+    if g["reviewed"]:
+        page["lastReviewed"] = g["reviewed"]
+    return json_ld([breadcrumb_ld(site, guide_crumbs(site, g), guide_path(g)), page])
 
 
 def head_tags(site: dict, title: str, description: str, path: str | None, og_type: str) -> str:
     """Canonical, Open Graph and icon tags. path=None means the page is not to be indexed."""
     tags = [f'<title>{esc(title)}</title>',
             f'<meta name="description" content="{esc(description)}">']
-    if path is None:
+    if path is None or site.get("preview"):
         tags.append('<meta name="robots" content="noindex">')
-    else:
+    if path is not None:
         tags.append(f'<link rel="canonical" href="{esc(abs_url(site, path))}">')
     og = [("og:site_name", site["name"]), ("og:title", title),
           ("og:description", description), ("og:type", og_type),
@@ -605,20 +863,31 @@ def corrections_line(site: dict, name: str | None = None, path: str | None = Non
     return esc(site["corrections"]).replace("{email}", mail)
 
 
+def questions_line(site: dict, name: str, path: str) -> str:
+    href = mail_href(site["email"], f"Question: {name}", f"Page: {abs_url(site, path)}\r\n\r\n")
+    mail = f'<a href="{href}">{charrefs(site["email"])}</a>'
+    return esc(site["questions"]).replace("{email}", mail)
+
+
 def site_nav(site: dict, path: str | None) -> str:
-    links = [("All deadlines", "/")]
-    links += [(v, f"/vendors/{vendor_slug(v)}/") for v in site.get("vendor_pages", [])]
-    links.append(("About", "/about/"))
+    """The sections of the site, with the one this page belongs to marked."""
+    links = [("Deadlines", "/", ("/deadlines/", "/vendors/"))]
+    if site.get("guides"):
+        links.append(("Guides", "/guides/", ("/guides/",)))
+    links.append(("About", "/about/", ()))
     items = ""
-    for name, href in links:
-        current = ' aria-current="page"' if href == path else ""
+    for name, href, inside in links:
+        current = (' aria-current="page"' if href == path else
+                   ' aria-current="true"' if path and path.startswith(inside) else "")
         items += f'<li><a href="{href}"{current}>{esc(name)}</a></li>'
     return f'<nav aria-label="Main"><ul>{items}</ul></nav>'
 
 
 def shell(site: dict, today: date, title: str, description: str, body: str,
           path: str | None = None, og_type: str = "website", ld: str = "",
-          name: str | None = None) -> str:
+          name: str | None = None, tagline: str | None = None) -> str:
+    preview = ('\n<p class="missing">Preview with drafts, only for checking on this computer.</p>'
+               if site.get("preview") else "")
     plain_url = f'\n<p class="print-url">{esc(abs_url(site, path))}</p>' if path else ""
     history = f'<a href="{esc(site["repo_url"])}/commits/main">full history</a>'
     about = esc(site["about"]).replace("full history", history)
@@ -634,13 +903,13 @@ def shell(site: dict, today: date, title: str, description: str, body: str,
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
 <p class="site-name"><a href="/">{esc(site["name"])}</a></p>
-{site_nav(site, path)}
+{site_nav(site, path)}{preview}
 </header>
 <main id="main">
 {body}
 </main>
 <footer class="site-footer">
-<p>{esc(site["tagline"])}</p>
+<p>{esc(tagline or site["tagline"])}</p>
 <p>{esc(site["disclaimer"])}</p>
 <p>{about}</p>
 <p>{corrections_line(site, name, path)}</p>
@@ -722,9 +991,16 @@ def render_home(site: dict, entries: list[dict], today: date) -> str:
     body = (f'<h1>{esc(site["home_heading"])}</h1>\n'
             f'<p class="intro">{esc(site["home_intro"])}</p>\n'
             + deadline_lists(entries, today)
-            + "\n" + follow_section(site))
+            + "\n" + vendor_section(entries) + follow_section(site))
     return shell(site, today, site["home_title"], site["home_description"], body,
                  path="/", ld=home_ld(site, entries), name=site["home_heading"])
+
+
+def vendor_section(entries: list[dict]) -> str:
+    names = [e["vendor"] for e in entries]
+    links = "".join(f'<p><a href="/vendors/{vendor_slug(v)}/">{esc(v)}: {names.count(v)} deadlines</a></p>\n'
+                    for v in vendor_pages(entries))
+    return f'<section class="follow">\n<h2>By vendor</h2>\n{links}</section>\n' if links else ""
 
 
 def follow_section(site: dict) -> str:
@@ -750,7 +1026,15 @@ def render_vendor(site: dict, vendor: str, entries: list[dict], today: date) -> 
 
 def render_about(site: dict, today: date) -> str:
     history = f'<a href="{esc(site["repo_url"])}/commits/main">public change history</a>'
-    body = f"""<h1>About this list</h1>
+    guides = f"""
+<h2>What the guides are</h2>
+<p>The <a href="/guides/">guides</a> are our own plain-language help for the same offices. They are kept apart from the entries: an entry holds only facts backed by the vendor's words, and a guide is our explanation. {esc(site["guide_authority"])}</p>
+<ul>
+<li>A guide about a deadline links to its entry, and takes the dates from it.</li>
+<li>A quote in a guide is the vendor's exact words, with a link to the page it is on.</li>
+<li>Each guide shows who it is for and when it was last reviewed.</li>
+</ul>""" if site.get("guides") else ""
+    body = f"""<h1>About this site</h1>
 <h2>What this is</h2>
 <p>{esc(site["name"])} is a free list of upcoming tech deadlines for small offices with no IT person, such as law, accounting, title, real estate and dental offices. Each entry is something a vendor is retiring or changing: it stops working, or its support ends.</p>
 <p>{esc(site["disclaimer"])}</p>
@@ -768,21 +1052,28 @@ def render_about(site: dict, today: date) -> str:
 <dd>The vendor says something stops working or is removed.</dd>
 <dt><span class="kind kind-support">{KIND_LABELS["support_ends"]}</span></dt>
 <dd>The vendor says updates, security fixes or support stop. The product keeps running.</dd>
-</dl>
+</dl>{guides}
 <h2>How page views are counted</h2>
 <p>Cloudflare Web Analytics counts page views. It sets no cookies. It shows which pages are read, which sites link here, and whether a visit came through one of our own tagged links, such as the calendar, the feed or a shared email. It does not show who you are.</p>
-<h2>Corrections</h2>
-<p>{corrections_line(site, "About this list", "/about/")}</p>
+<h2>Questions and corrections</h2>
+<p>{questions_line(site, "About this site", "/about/")}</p>
+<p>{corrections_line(site, "About this site", "/about/")}</p>
 <h2>Data files</h2>
 <ul>
 <li><a href="/deadlines.json">deadlines.json</a>: every entry, with its quotes and sources.</li>
 <li><a href="/schema/entry.schema.json">entry.schema.json</a>: the format of an entry.</li>
 <li>Every change to an entry is in the {history}.</li>
 </ul>"""
-    return shell(site, today, f"About this list | {site['name']}",
+    return shell(site, today, f"About this site | {site['name']}",
                  f"How an entry gets on the {site['name']} list, what the two labels mean, "
                  "how page views are counted and where the data files are.",
-                 body, path="/about/", name="About this list")
+                 body, path="/about/", name="About this site")
+
+
+def other_dates_list(e: dict) -> str:
+    items = "".join(f'<li>{time_tag(od["date"], esc(fmt_date(od["date"])))}: {esc(od["applies_to"])}</li>'
+                    for od in e["other_dates"])
+    return f"<ul>{items}</ul>"
 
 
 def key_facts(e: dict, today: date, site: dict) -> str:
@@ -811,9 +1102,7 @@ def key_facts(e: dict, today: date, site: dict) -> str:
                   "This entry has not been linked to the vendor's notice yet.</p>")
     rows.append(row("Vendor notice", notice, ' id="source"'))
     if e["other_dates"]:
-        items = "".join(f'<li>{time_tag(od["date"], esc(fmt_date(od["date"])))}: {esc(od["applies_to"])}</li>'
-                        for od in e["other_dates"])
-        rows.append(row("Other dates", f"<ul>{items}</ul>"))
+        rows.append(row("Other dates", other_dates_list(e)))
     if e["source_url"] and e["last_checked"]:
         rows.append(row("Last checked", esc(fmt_day(parse_day(e["last_checked"])))))
     return '<dl class="key-facts">\n' + "\n".join(rows) + "\n</dl>"
@@ -908,11 +1197,7 @@ def actions_row(site: dict, e: dict, today: date) -> str:
 
 
 def render_entry(site: dict, e: dict, entries: list[dict], today: date) -> str:
-    crumbs = "".join(
-        f'<li><a href="{esc(path)}">{esc(name)}</a></li>' if path
-        else f'<li aria-current="page">{esc(name)}</li>'
-        for name, path in breadcrumbs(site, e))
-    parts = [f'<nav class="breadcrumb" aria-label="Breadcrumb"><ol>{crumbs}</ol></nav>',
+    parts = [breadcrumb_nav(breadcrumbs(site, e)),
              f'<h1>{esc(e["title"])}</h1>']
     if e.get("summary"):
         parts.append(f'<p class="lead">{esc(e["summary"])}</p>')
@@ -950,10 +1235,112 @@ def render_entry(site: dict, e: dict, entries: list[dict], today: date) -> str:
     dates.append(proof(e, "date", "time", "other_dates"))
     if any(dates):
         parts.append("<h2>Where the dates come from</h2>\n" + "\n".join(filter(None, dates)))
+    ours = [g for g in site.get("guides", []) if e in g["entries"]]
+    if ours:
+        items = "".join(f"<li>{guide_link(g)}</li>" for g in ours)
+        parts.append(f'<section class="more-from">\n<h2>Our guide{"s" if len(ours) > 1 else ""}</h2>\n'
+                     f'<p>{esc(site["guide_on_entry"])}</p>\n<ul>{items}</ul>\n</section>')
     parts.append(onward_links(e, entries, today))
 
     return shell(site, today, entry_title(site, e), entry_description(e), "\n".join(parts),
                  path=entry_path(e), og_type="article", ld=entry_ld(site, e), name=entry_name(e))
+
+
+def guide_link(g: dict) -> str:
+    return f'<a href="{esc(guide_path(g))}">{esc(g["title"])}{"" if g["published"] else " (draft)"}</a>'
+
+
+def guide_words(site: dict, text: str, entries: list[dict]) -> str:
+    """A line of a guide's own wording as HTML, with its facts filled in."""
+    def html_of(parts: list[tuple]) -> str:
+        out = ""
+        for part in parts:
+            if part[0] in ("text", "kept"):
+                out += esc(part[1])
+            elif part[0] == "bold":
+                out += f"<strong>{html_of(part[1])}</strong>"
+            elif part[0] == "link":
+                out += f'<a href="{esc(part[2])}">{html_of(part[1])}</a>'
+            else:
+                words, day = fact_words(site, part[1], entries)
+                out += time_tag(day, esc(words)) if day else esc(words)
+        return out
+
+    return html_of(guide_format.inline(text))
+
+
+def guide_quote(ev: dict, entries: list[dict]) -> str:
+    label = next((e["source_title"] for e in entries if e["source_title"] and e["source_url"] == ev["url"]),
+                 site_label(ev["url"]))
+    cite = f"From {esc(label)}, read {fmt_day(parse_day(ev['retrieved_on']))}."
+    if "archive_url" in ev:
+        cite += f" {archived_copy(ev)}"
+    return (f'<blockquote><p><a href="{esc(highlight_url(ev["url"], ev["quote"]))}">{esc(ev["quote"])}</a></p>'
+            f'</blockquote>\n<p class="cite">{cite}<span class="print-url">{esc(ev["url"])}</span></p>')
+
+
+def guide_block(site: dict, g: dict, b: guide_format.Block) -> str:
+    entries = g["entries"]
+    if b.kind == "heading":
+        return f"<h2>{guide_words(site, b.text, entries)}</h2>"
+    if b.kind == "text":
+        return f"<p>{guide_words(site, b.text, entries)}</p>"
+    if b.kind == "quote":
+        return guide_quote(g["quotes"][b.line], entries)
+    if b.kind == "fact":  # boxed, so the entry's facts can't be taken for our explanation
+        e, key = guide_fact(b.text, entries)
+        label, fields = BLOCK_LABELS[key]
+        words = other_dates_list(e) if key == "other_dates" else points(e[key])
+        return (f'<div class="change">\n<p><strong>{label}</strong>, from <a href="{esc(entry_path(e))}">'
+                f'the deadline entry</a>:</p>\n{words}\n{proof(e, *fields)}\n</div>')
+    tag = "ul" if b.kind == "bullets" else "ol"
+    items = "".join(f"<li>{guide_words(site, text, entries)}</li>" for _, text in b.items)
+    return f'<{tag} class="points">{items}</{tag}>'
+
+
+def render_guide(site: dict, g: dict, today: date) -> str:
+    def row(term: str, value: str) -> str:
+        return f"<div><dt>{term}</dt><dd>{value}</dd></div>"
+
+    rows = [row("For", esc(g["for"])),
+            row("Last reviewed", fmt_day(parse_day(g["reviewed"])) if g["reviewed"] else "Not yet")]
+    for e in g["entries"]:
+        when = time_tag(e["date"], esc(fmt_date(e["date"], with_note=True)))
+        if is_passed(e, today):
+            when += '<p class="passed-note">This date has passed.</p>'
+        rows.append(row("Deadline", f'{when}<a class="notice" href="{esc(entry_path(e))}">{esc(e["title"])}</a>'))
+        if e["source_url"]:
+            text = e["source_title"] or f"Vendor notice on {host_of(e['source_url'])}"
+            rows.append(row("Vendor notice", f'<a class="notice" href="{esc(e["source_url"])}">{esc(text)}</a>'))
+    notice = site["guide_notice" if g["entries"] else "guide_notice_no_entry"]
+    parts = [breadcrumb_nav(guide_crumbs(site, g)),
+             f'<h1>{esc(g["title"])}{"" if g["published"] else " (draft)"}</h1>',
+             f'<p class="lead">{esc(g["description"])}</p>',
+             f'<p class="ask-it">{esc(notice)}</p>',
+             '<dl class="key-facts">\n' + "\n".join(rows) + "\n</dl>"]
+    parts += [guide_block(site, g, b) for b in g["blocks"]]
+    parts.append(f'<p class="questions">{questions_line(site, g["title"], guide_path(g))}</p>')
+    return shell(site, today, g["title"], g["description"], "\n".join(parts), path=guide_path(g),
+                 og_type="article", ld=guide_ld(site, g), name=g["title"], tagline=notice)
+
+
+def render_guides(site: dict, guides: list[dict], today: date) -> str:
+    def item(g: dict) -> str:
+        reviewed = f" Last reviewed {fmt_day(parse_day(g['reviewed']))}." if g["reviewed"] else ""
+        return (f'<li><h3>{guide_link(g)}</h3>\n<p>{esc(g["description"])}</p>\n'
+                f'<p class="cite">For: {esc(g["for"].rstrip("."))}.{reviewed}</p></li>')
+
+    def section(topic: str, name: str) -> str:
+        items = [item(g) for g in guides if g["topic"] == topic]
+        return (f'\n<section>\n<h2 id="{topic}">{esc(name)}</h2>\n<ul class="guides">\n'
+                + "\n".join(items) + "\n</ul>\n</section>") if items else ""
+
+    title = site["guides_heading"]
+    body = (f'<h1>{esc(title)}</h1>\n<p class="intro">{esc(site["guides_intro"])} '
+            f'{esc(site["guide_authority"])}</p>'
+            + "".join(section(topic, name) for topic, name in site["guide_topics"].items()))
+    return shell(site, today, title, site["guides_intro"], body, path="/guides/", name=title,
+                 tagline=f"{site['guides_intro']} {site['guide_authority']}")
 
 
 def render_404(site: dict, today: date) -> str:
@@ -1072,11 +1459,16 @@ def render_feed(site: dict, entries: list[dict], today: date) -> str:
 
 # ---------------------------------------------------------------- build
 
-def build_site(root: Path, out: Path, today: date) -> dict:
+def build_site(root: Path, out: Path, today: date, drafts: bool = False) -> dict:
+    """Write the site into out. Draft guides are always checked, but shown only with drafts=True."""
     site = load_site(root)
     entries, errors = load_all(root, today)
     if errors:
         raise BuildError(errors)
+    every_guide, errors = load_guides(root, entries, site, today)
+    if errors:
+        raise BuildError(errors)
+    guides = [g for g in every_guide if drafts or g["published"]]
 
     up, gone = ordered(entries, today)
     errors = calendar_uid_errors(site, entries, today)
@@ -1085,6 +1477,8 @@ def build_site(root: Path, out: Path, today: date) -> dict:
     out = out.resolve()
     if out == root.resolve() or out in root.resolve().parents or (out / "entries").exists():
         raise BuildError([f"refusing to delete {out}: it holds the project, not build output"])
+    if drafts and out.is_relative_to((root / "dist").resolve()):
+        raise BuildError(["refusing to put drafts in dist/, the folder that gets published"])
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -1095,6 +1489,7 @@ def build_site(root: Path, out: Path, today: date) -> dict:
         p.write_text(text, encoding="utf-8", newline="\n")
 
     site["vendor_pages"] = vendor_pages(entries)
+    site["guides"], site["preview"] = guides, drafts
     write("index.html", render_home(site, entries, today))
     for e in entries:
         write(f"deadlines/{e['id']}/index.html", render_entry(site, e, entries, today))
@@ -1106,11 +1501,15 @@ def build_site(root: Path, out: Path, today: date) -> dict:
     by_vendor = {v: [e for e in entries if e["vendor"] == v] for v in site["vendor_pages"]}
     for vendor, items in by_vendor.items():
         write(f"vendors/{vendor_slug(vendor)}/index.html", render_vendor(site, vendor, items, today))
+    for g in guides:
+        write(f"guides/{g['slug']}/index.html", render_guide(site, g, today))
+    if guides:
+        write("guides/index.html", render_guides(site, guides, today))
     write("about/index.html", render_about(site, today))
     write("404.html", render_404(site, today))
-    # comments stay in the source: every page counts the stylesheet towards its 32 KB
+    # comments and line breaks stay in the source: every page counts the stylesheet towards its 32 KB
     css = (root / "static" / "style.css").read_text(encoding="utf-8")
-    write("style.css", re.sub(r"\s*/\*.*?\*/", "", css, flags=re.S).lstrip())
+    write("style.css", re.sub(r"\n\s*", "", re.sub(r"\s*/\*.*?\*/", "", css, flags=re.S)) + "\n")
     published = [dict(e, status=status_of(e, today)) for e in up + gone]
     write("deadlines.json", json.dumps(
         {"schema_version": "1", "generated_on": today.isoformat(), "site": site["name"],
@@ -1121,6 +1520,9 @@ def build_site(root: Path, out: Path, today: date) -> dict:
     write("schema/entry.schema.json", json.dumps(schema, indent=2, ensure_ascii=False) + "\n")
     pages = [("/", latest_mod(entries))] + [(entry_path(e), lastmod(e)) for e in up + gone]
     pages += [(f"/vendors/{vendor_slug(v)}/", latest_mod(items)) for v, items in by_vendor.items()]
+    if guides:
+        pages.append(("/guides/", max((g["reviewed"] for g in guides if g["reviewed"]), default=None)))
+    pages += [(guide_path(g), g["reviewed"]) for g in guides]
     pages.append(("/about/", None))
     write("sitemap.xml", render_sitemap(site, pages))
     write("robots.txt", f"User-agent: *\nAllow: /\n\nSitemap: {abs_url(site, '/sitemap.xml')}\n")
@@ -1128,30 +1530,38 @@ def build_site(root: Path, out: Path, today: date) -> dict:
     write("_redirects", "/deadlines / 301\n/deadlines/ / 301\n/via/:source/* /:splat 200\n")
     for image in ("favicon.ico", "apple-touch-icon.png", "og.png"):
         shutil.copyfile(root / "static" / image, out / image)
-    return {"total": len(entries), "upcoming": len(up), "passed": len(gone)}
+    return {"total": len(entries), "upcoming": len(up), "passed": len(gone),
+            "guides": [guide_path(g) for g in guides], "left_out": len(every_guide) - len(guides)}
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Build the Grounded Continuity site.")
     ap.add_argument("--today", help="override the build date (YYYY-MM-DD), for tests")
-    ap.add_argument("--out", default="dist", help="output folder (default: dist)")
+    ap.add_argument("--out", help="output folder (default: dist, or preview with --drafts)")
+    ap.add_argument("--drafts", action="store_true", help="show draft guides too, to look at on this computer")
     args = ap.parse_args(argv)
     try:
         today = parse_day(args.today) if args.today else today_pacific()
     except ValueError as exc:
         print(f"--today: {exc}", file=sys.stderr)
         return 1
+    args.out = args.out or ("preview" if args.drafts else "dist")
     out = Path(args.out)
     if not out.is_absolute():
         out = ROOT / out
     try:
-        n = build_site(ROOT, out, today)
+        n = build_site(ROOT, out, today, args.drafts)
     except BuildError as exc:
         for line in exc.errors:
             print(line, file=sys.stderr)
         return 1
     print(f"Built {n['total']} entries ({n['upcoming']} upcoming, {n['passed']} passed) "
           f"into {args.out}/ (today = {today})")
+    if n["guides"] or n["left_out"]:
+        print(f"Guides: {len(n['guides'])} shown, {n['left_out']} left out as drafts")
+    if args.drafts:
+        print(f"To look at it: python -m http.server --bind 127.0.0.1 -d {args.out} 8000")
+        print("\n".join(f"  http://127.0.0.1:8000{path}" for path in n["guides"]))
     return 0
 
 
