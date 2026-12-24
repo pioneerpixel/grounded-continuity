@@ -129,12 +129,13 @@ def test_share_email_holds_the_whole_tagged_link(site_dir, site, entries):
 
 
 def test_correction_email_names_the_page(site_dir, site, entries):
-    expected = {"": site["home_heading"], "about/": "About this list",
+    expected = {"": site["home_heading"], "about/": "About this site",
                 "vendors/microsoft/": "Microsoft shutdown and end-of-support dates"}
     expected.update({f"deadlines/{e['id']}/": build.entry_name(e) for e in entries})
     for rel, name in expected.items():
         page = parse_file(site_dir / rel / "index.html")
-        found = [a["href"] for a in page.find("a") if a.get("href", "").startswith(f"mailto:{site['email']}")]
+        found = [a["href"] for a in page.find("a")
+                 if a.get("href", "").startswith(f"mailto:{site['email']}?subject=Correction")]
         assert len(found) == (2 if rel == "about/" else 1), rel  # the About page also has one in its text
         for href in found:
             assert mail_parts(href) == {"subject": f"Correction: {name}",

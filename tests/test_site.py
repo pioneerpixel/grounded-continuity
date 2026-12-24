@@ -183,7 +183,8 @@ def test_fixed_text_on_every_page(site_dir, site):
             assert site[key] in text, f"{page_path.name} lacks {key}"
         assert "Spotted a wrong date or a broken link? Email" in text
         assert "Page last built on" in text
-        assert site["tagline"] in text
+        # "Facts only" is true of the entries, not of our own guides
+        assert (site["tagline"] in text) is ("guides" not in page_path.relative_to(site_dir).parts), page_path
         assert "Data: deadlines.json" in text
 
 
