@@ -147,7 +147,17 @@ def test_states(web, live, copy_, state, strict_ok):
 def test_replaced_wording_is_proven_by_the_archived_copy(web, live, copy_, state):
     web[URL], web[COPY] = live, copy_
     ev = {"field": "changes", "quote": "First passage here.", "url": URL, "archive_url": COPY, "replaced": True}
-    assert cq.check_quote(ev).state == state
+    result = cq.check_quote(ev)
+    assert result.state == state
+    assert ("not checked" in result.note) == (live == 404)
+
+
+def test_review_sheet_doesnt_link_replaced_wording_to_the_page():
+    ev = {"field": "changes", "quote": "Old words.", "url": URL, "archive_url": COPY, "replaced": True}
+    entry = json.loads((ROOT / "entries" / "exchange-online-smtp-auth-basic-auth.json").read_text(encoding="utf-8"))
+    sheet = add.review_sheet({**entry, "evidence": [ev]})
+    assert f"(earlier wording, since changed: [archived copy]({COPY}))" in sheet
+    assert f"({URL})" not in sheet
 
 
 # ---- adding an entry

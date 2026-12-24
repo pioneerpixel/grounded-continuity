@@ -76,7 +76,10 @@ def review_sheet(entry: dict) -> str:
         out += [f"**{label}:** {text}", ""]
         for ev in entry["evidence"]:
             if ev["field"] in fields:
-                out += [f"> {ev['quote']}", f"> ([{build.site_label(ev['url'])}]({ev['url']}))", ""]
+                source = f"[{build.site_label(ev['url'])}]({ev['url']})"
+                if ev.get("replaced"):  # the page no longer says it
+                    source = f"earlier wording, since changed: [archived copy]({ev['archive_url']})"
+                out += [f"> {ev['quote']}", f"> ({source})", ""]
     return "\n".join(out)
 
 
