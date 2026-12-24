@@ -28,7 +28,7 @@ _NOT_ALLOWED = [
     (re.compile(r"[{}]"), "a curly bracket that isn't part of a {fact}"),
     (re.compile(r"\]\("), "a link that isn't written [words](/page/)"),
     (re.compile(r"<[A-Za-z/!?]"), "HTML"),
-    (re.compile(r"&#?\w+;"), "an HTML code: type the character itself"),
+    (re.compile(r"&(?:#\d+|#x[0-9a-fA-F]+|[a-z]{2,8});"), "an HTML code: type the character itself"),
     (re.compile(r"\S@\S+\.\w"), "an email address: the contact line at the end already has ours"),
     (re.compile(r"https?://|www\.", re.I), "a bare web address: write [words](address)"),
 ]
@@ -92,6 +92,8 @@ def without_comments(guide: Guide, text: str) -> str:
         end = text.find("-->", start + 4)
         inner = text[start + 4:] if end < 0 else text[start + 4:end]
         out.append("\n" * inner.count("\n"))
+        if text.startswith("<!-->", start):
+            guide.bad(line(start), "<!--> hides everything up to the next -->: write <!-- a note -->")
         if end < 0:
             guide.bad(line(start), "this comment is never closed with -->")
             return "".join(out)
@@ -183,7 +185,7 @@ def read_body(guide: Guide, lines: list[tuple[int, str]]) -> None:
             guide.bad(n, "start every line of a quote with >, or leave a blank line after it")
         elif item and indented and kind in ("bullets", "steps"):
             guide.bad(n, "a list inside a list isn't supported")
-        elif item:
+        elif item and not (kind == "text" and item[1] not in ("-", "1.")):  # "50. mailboxes" wrapped
             new = "bullets" if item[1] == "-" else "steps"
             if kind != new:
                 begin(new, n)
@@ -193,9 +195,9 @@ def read_body(guide: Guide, lines: list[tuple[int, str]]) -> None:
                 parts[-1][1].append(s)
             else:
                 guide.bad(n, "indent this line to continue the list item, or leave a blank line before it")
-        elif alone and alone[1].split(".")[-1] in BLOCK_FACTS:
+        elif alone and alone[1].strip().split(".")[-1] in BLOCK_FACTS:
             begin("fact", n)
-            parts.append(alone[1])
+            parts.append(alone[1].strip())
             close()
         elif re.match(r"[*+] |```|~~~|\||!\[|([-=*_])\1{2,}$", s):
             guide.bad(n, f"{s[:20]!r} isn't supported. Use ## headings, paragraphs, - or 1. lists, > quotes, "
@@ -228,7 +230,7 @@ def read_quote(guide: Guide, start: int, parts: list[tuple[int, str]]) -> Block:
 
 
 def inline(text: str) -> list[tuple]:
-    """("text", words), ("fact", name), ("bold", parts) and ("link", parts, url), in order."""
+    """("text", words), ("fact", name), ("kept", words), ("bold", parts) and ("link", parts, url), in order."""
     out, pos = [], 0
     for m in _INLINE.finditer(text):
         out.append(("text", text[pos:m.start()]))
@@ -236,6 +238,8 @@ def inline(text: str) -> list[tuple]:
             out.append(("bold", inline(m["bold"])))
         elif m["label"]:
             out.append(("link", inline(m["label"]), m["url"]))
+        elif m["fact"].startswith("keep:"):  # {keep: since 2020}: our own words, not a date from an entry
+            out.append(("kept", m["fact"].removeprefix("keep:").strip()))
         else:
             out.append(("fact", m["fact"]))
         pos = m.end()

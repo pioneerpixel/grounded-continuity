@@ -438,3 +438,28 @@ def test_the_format_reads_every_kind_of_block():
     assert not guide.errors
     assert [b.kind for b in guide.blocks] == ["text", "heading", "text", "fact", "fact", "quote", "quote",
                                               "heading", "bullets", "steps"]
+
+
+@pytest.mark.parametrize("words", [
+    "Until 3/31 you can ask.", "In march 2027.", "Starting 2027 it changes.", "In Q1 2027.", "Spring 2027.",
+    "Due 31.03.2027.", "Around 9am Pacific.", "At 5 p.m. sharp.", "By the end of the month of March."])
+def test_more_ways_of_typing_a_date(words):
+    assert build._TYPED_DATE.search(words)
+
+
+def test_kept_words_are_printed_and_not_taken_for_dates(tmp_path, today):
+    text = GUIDE.replace(BODY, "Printers made {keep: since 2018}, and the {keep: September} bill.\nUp to\n50. boxes.")
+    work = copy_project(tmp_path / "proj", {"made-up": text.replace(
+        "{exchange-online-smtp-auth-basic-auth.other_dates}", "{ exchange-online-smtp-auth-basic-auth.other_dates }")})
+    build.build_site(work, work / "dist", today)
+    page = guide_page(work / "dist")
+    assert "Printers made since 2018, and the September bill. Up to 50. boxes." in page.text
+
+
+def test_a_comment_that_opens_and_closes_at_once_fails(tmp_path, today):
+    [line] = problems(tmp_path, today, GUIDE.replace(BODY, "A <!--> B -->"))
+    assert "<!--> hides everything" in line
+
+
+def test_an_ampersand_word_is_not_an_html_code():
+    assert not guide_format.parse("guides/x.md", GUIDE.replace(BODY, "See the Q&A; then ask.")).errors

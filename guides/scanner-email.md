@@ -10,6 +10,7 @@ status: draft
 
 <!--
 Notes like this one never reach the site, not even in the preview.
+A year or month that isn't the vendor's deadline goes in {keep: ...}, such as {keep: since 2020}.
 Facts for a sentence: {date}, {other_date}, {vendor}, {product}.
 Facts for a line of their own: {what_breaks}, {who_is_affected}, {what_to_do}, {other_dates}, {date_note}.
 A quote below can be copied out of its note as it is, with its >.

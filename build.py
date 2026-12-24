@@ -389,8 +389,13 @@ _TYPED_DATE = re.compile(
     rf"(?i:\b(?:{_FULL_MONTH})\b(?:\s+\d[\d, ]*\d|\s+\d)?)"
     rf"|\b{_ANY_MONTH}\s+(?:of\s+)?\d{{1,4}}\b"
     rf"|\b\d{{1,2}}(?:st|nd|rd|th)?\s+(?:of\s+)?{_ANY_MONTH}"
-    r"|\b(?:[Ii]n|[Bb]y|[Uu]ntil|[Ss]ince|[Bb]efore|[Aa]fter|[Dd]uring|[Ee]arly|[Ll]ate|[Ee]nd of)"
-    r"\s+(?:March|May|20\d\d)\b(?:\s+\d[\d, ]*\d|\s+\d)?"
+    r"|\b(?:[Ii]n|[Bb]y|[Uu]ntil|[Ss]ince|[Bb]efore|[Aa]fter|[Dd]uring|[Ee]arly|[Ll]ate|[Ee]nd of"
+    r"|[Ff]rom|[Ss]tarting|[Mm]onth of)\s+(?:March|May|20\d\d)\b(?:\s+\d[\d, ]*\d|\s+\d)?"
+    r"|\b(?i:march|may)\s+20\d\d\b"
+    r"|\b(?:[Ii]n|[Bb]y|[Uu]ntil|[Bb]efore|[Aa]fter|[Ff]rom|[Dd]ue|[Oo]n)\s+\d{1,2}/\d{1,2}\b"
+    r"|\b(?:Q[1-4]|(?i:spring|summer|autumn|fall|winter))\s+(?:of\s+)?20\d\d\b"
+    r"|\b\d{1,2}\.\d{1,2}\.20\d\d\b"
+    r"|\b\d{1,2}\s?(?i:[ap]\.?m)\b"
     r"|\b20\d\d-\d\d(?:-\d\d)?\b|\b\d{1,2}/\d{1,2}/\d{2,4}\b"
     r"|\b\d{1,2}:\d{2}\b")
 
@@ -440,9 +445,9 @@ def fill_words(site: dict, text: str, entries: list[dict]) -> str:
     """A header line as plain text, with its facts filled in."""
     out = ""
     for part in guide_format.inline(text):
-        if part[0] not in ("text", "fact"):
+        if part[0] not in ("text", "fact", "kept"):
             raise ValueError("only plain words and {facts} here, no **bold** or links")
-        out += part[1] if part[0] == "text" else fact_words(site, part[1], entries)[0]
+        out += fact_words(site, part[1], entries)[0] if part[0] == "fact" else part[1]
     return out
 
 
@@ -519,7 +524,7 @@ def check_guide(raw: guide_format.Guide, by_id: dict[str, dict], site: dict, tod
     for line, text in in_header + raw.texts():
         words = ""
         for part in guide_format.walk(guide_format.inline(text)):
-            words += part[1] if part[0] == "text" else " \ufffc " if part[0] == "fact" else ""
+            words += part[1] if part[0] == "text" else " \ufffc " if part[0] in ("fact", "kept") else ""
             if part[0] == "link" and (problem := link_problem(part[2], site, pages, drafts)):
                 bad(line, problem)
             if part[0] == "fact" and known and (line, text) not in in_header:
@@ -529,7 +534,8 @@ def check_guide(raw: guide_format.Guide, by_id: dict[str, dict], site: dict, tod
                     bad(line, str(exc))
         if m := _TYPED_DATE.search(words):
             bad(line, f"{m[0].strip()!r} is a date or time typed by hand, which goes wrong when the entry changes. "
-                      "Use {date}, {other_date} or {time}, or quote the vendor with >")
+                      "Use {date}, {other_date} or {time}, or quote the vendor with >. "
+                      "If it isn't a date from the vendor, write {keep: the words}")
 
     own = {ev["field"]: ev for ev in raw.own_quotes()}
     for b in raw.blocks:
@@ -1249,7 +1255,7 @@ def guide_words(site: dict, text: str, entries: list[dict]) -> str:
     def html_of(parts: list[tuple]) -> str:
         out = ""
         for part in parts:
-            if part[0] == "text":
+            if part[0] in ("text", "kept"):
                 out += esc(part[1])
             elif part[0] == "bold":
                 out += f"<strong>{html_of(part[1])}</strong>"
