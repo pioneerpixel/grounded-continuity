@@ -16,7 +16,7 @@
   "questions": "If you have any questions or need any help, email {email}",
   "guides_heading": "Guides for small offices",
   "guides_intro": "Our own plain-language help for offices with no IT person.",
-  "guide_topics": {"deadlines": "Deadlines", "backups": "Backups"},
+  "guide_topics": {"vendor-changes": "Vendor changes", "backups": "Backups"},
   "guide_notice": "This guide is our own explanation. The vendor's notice is the authority.",
   "guide_notice_no_entry": "This guide is our own explanation. Where it quotes a vendor, the vendor's page is the authority.",
   "guide_authority": "The vendor's notice is always the authority.",

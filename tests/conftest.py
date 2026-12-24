@@ -44,7 +44,7 @@ GUIDE = """---
 title: A made-up guide about {product}
 description: What the change of {date} means for a made-up office.
 for: Offices that test guides & "scanners"
-topic: deadlines
+topic: vendor-changes
 reviewed: 2026-12-20
 entries: exchange-online-smtp-auth-basic-auth, exchange-online-ews-shutdown
 status: published

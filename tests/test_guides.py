@@ -137,10 +137,10 @@ def test_guides_are_grouped_by_topic(guided, site):
     out = guided["published"]
     raw = (out / "guides" / "index.html").read_text(encoding="utf-8")
     parts = raw.split('<h2 id="')[1:]
-    assert [part.split('"')[0] for part in parts] == ["deadlines", "backups"]
+    assert [part.split('"')[0] for part in parts] == ["vendor-changes", "backups"]
     for part, slug in zip(parts, ("made-up", "no-deadline")):
         assert re.findall(r'<h3><a href="/guides/([^"]+)/">', part) == [slug]
-    for slug, topic, name in (("made-up", "deadlines", "Deadlines"), ("no-deadline", "backups", "Backups")):
+    for slug, topic, name in (("made-up", "vendor-changes", "Vendor changes"), ("no-deadline", "backups", "Backups")):
         crumb = parse_file(out / "guides" / slug / "index.html").find("a", href=f"/guides/#{topic}")
         assert len(crumb) == 1
         items = ld_of(out, f"/guides/{slug}/")["BreadcrumbList"]["itemListElement"]
@@ -151,11 +151,11 @@ def test_only_topics_with_a_guide_are_shown(tmp_path, today):
     work = copy_project(tmp_path / "proj", {"made-up": GUIDE})
     build.build_site(work, work / "dist", today)
     index = parse_file(work / "dist" / "guides" / "index.html")
-    assert index.find("h2", id="deadlines") and not index.find("h2", id="backups")
+    assert index.find("h2", id="vendor-changes") and not index.find("h2", id="backups")
 
 
 def test_changing_topic_keeps_the_address(tmp_path, today):
-    work = copy_project(tmp_path / "proj", {"made-up": GUIDE.replace("topic: deadlines", "topic: backups")})
+    work = copy_project(tmp_path / "proj", {"made-up": GUIDE.replace("topic: vendor-changes", "topic: backups")})
     assert build.build_site(work, work / "dist", today)["guides"] == [PATH]
 
 
@@ -282,9 +282,9 @@ BODY = "An opening line."
     ("title: A made-up", "title: A **made-up**", "line 2: title: only plain words and {facts} here"),
     ("title: A made-up", "title: A very long and wordy and also tiresome made-up", "characters long, and the most is 60"),
     (SMTP + ", " + EWS, SMTP + ", exchange-online-ews", f"there is no entry 'exchange-online-ews'. Did you mean {EWS}?"),
-    (SMTP + ", " + EWS, "", "line 7: a guide about deadlines names at least one entry"),
-    ("topic: deadlines", "topic: Backup", "line 5: topic is 'Backup', but must be one of guide_topics in site.json: deadlines"),
-    ("topic: deadlines\n", "", "the header has no topic"),
+    (SMTP + ", " + EWS, "", "line 7: a guide about vendor changes names at least one entry"),
+    ("topic: vendor-changes", "topic: Backup", "line 5: topic is 'Backup', but must be one of guide_topics in site.json: vendor-changes"),
+    ("topic: vendor-changes\n", "", "the header has no topic"),
     # facts and dates
     (BODY, "It starts in {date}.", f"line 12: {{date}} could mean any of this guide's entries. Say which: {{{SMTP}.date}}"),
     (BODY, "By {gmail-gmailify-pop-fetch-removed.date}.", "is not in this guide's entries: line"),

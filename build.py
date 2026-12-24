@@ -480,8 +480,8 @@ def check_guide(raw: guide_format.Guide, by_id: dict[str, dict], site: dict, tod
     if raw.slug in topics:
         raw.errors.append(f"{raw.file}: /guides/{raw.slug}/ is kept free for a page about that topic, "
                           "so use another filename")
-    if not ids and header["topic"] == "deadlines":
-        bad(raw.lines["entries"], "a guide about deadlines names at least one entry, by its id")
+    if not ids and header["topic"] == "vendor-changes":
+        bad(raw.lines["entries"], "a guide about vendor changes names at least one entry, by its id")
     for i in dict.fromkeys(ids):
         if i not in by_id:
             near = difflib.get_close_matches(i, by_id, 1, 0.3)

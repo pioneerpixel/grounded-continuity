@@ -3,7 +3,7 @@
 A free site for small offices, in two parts that are kept apart:
 
 - **Deadline entries** list upcoming vendor changes. They hold facts only. Every fact links to the vendor's own notice and is backed by a verbatim quote stored with the entry.
-- **Guides** are our own plain-language help, sorted by topic, such as deadlines or backups. They are our explanation and say so on every page. A guide about a deadline takes its dates from the entry. The Guides section appears once a guide is published.
+- **Guides** are our own plain-language help, sorted by topic, such as vendor changes or backups. They are our explanation and say so on every page. A guide about a deadline takes its dates from the entry. The Guides section appears once a guide is published.
 
 ## Build
 
@@ -28,7 +28,7 @@ A guide is one text file, `guides/<slug>.md`. The filename is its permanent addr
 title: 60 characters at most
 description: For search results and the top of the page, 160 characters at most
 for: Who it is for
-topic: deadlines
+topic: vendor-changes
 reviewed: YYYY-MM-DD
 entries: <id>, <id>
 status: draft
@@ -48,7 +48,7 @@ A paragraph, with **bold** and [a link](/about/). It starts in {date}.
 ```
 
 - **Topics** are listed in `guide_topics` in `site.json`, in the order the index shows them. To add one, add a line there. The topic groups guides in the index and the breadcrumb, but isn't part of the address, so a guide can change topic without breaking a link. A topic's own name can't be a guide's filename, which keeps `/guides/<topic>/` free for a page of its own if a topic grows.
-- **Entries:** a guide about deadlines names at least one. Any other guide can leave `entries:` blank.
+- **Entries:** a guide about vendor changes names at least one. Any other guide can leave `entries:` blank.
 - **Facts come from the entry.** In a sentence: `{date}`, `{other_date}`, `{time}`, `{vendor}`, `{product}`. Alone on a line, these put in the entry's own text in a box, with its vendor link: `{what_breaks}`, `{who_is_affected}`, `{what_to_do}`, `{other_dates}`, `{date_note}`. With more than one entry, write `{<id>.date}`.
 - **Dates and times can't be typed by hand.** The build refuses them, because they would go wrong when the entry changes.
 - **A quote** must be one that a linked entry stores, word for word. For any other vendor fact, put `> source: URL` and `> read: YYYY-MM-DD` under the quote, and `> archive: URL` if there is an archived copy. `tools/check_quotes.py` then checks it on the vendor's page. A vendor claim typed in ordinary words can't be caught by a script, so look for those when reviewing.

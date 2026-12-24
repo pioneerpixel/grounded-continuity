@@ -2,7 +2,7 @@
 title: TODO
 description: TODO
 for: TODO
-topic: deadlines
+topic: vendor-changes
 reviewed:
 entries: exchange-online-smtp-auth-basic-auth
 status: draft
