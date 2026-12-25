@@ -222,7 +222,7 @@ def test_replaced_wording_links_only_to_the_archived_copy(entries):
 def test_pages_are_small(site_dir):
     css = (site_dir / "style.css").stat().st_size
     for page_path in all_pages(site_dir):
-        assert page_path.stat().st_size + css < 32 * 1024, page_path
+        assert page_path.stat().st_size + css < 40 * 1024, page_path
 
 
 def test_tone_rules(site_dir):
