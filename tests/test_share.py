@@ -208,7 +208,7 @@ def test_folding_and_escaping():
 def test_two_events_with_one_uid_fail_the_build(tmp_path, today):
     work = tmp_path / "proj"
     shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(
-        "dist", "private", "__pycache__", ".pytest_cache", ".git", ".claude", ".github"))
+        "dist", "private", "guides", "__pycache__", ".pytest_cache", ".git", ".claude", ".github"))
     path = work / "entries" / "exchange-online-smtp-auth-basic-auth.json"
     text = path.read_text(encoding="utf-8")
     import json
