@@ -250,7 +250,8 @@ def test_quotes_in_notes_are_still_the_entrys(entries, site, today):
     for g in guides:
         text = (ROOT / "guides" / f"{g['slug']}.md").read_text(encoding="utf-8")
         for note in re.findall(r"<!--(.*?)-->", text, re.S):
-            for quote in re.findall(r"^> (?!source:|read:|archive:)(.+)$", note, re.M):
+            # one with its own source: line under it isn't the entry's
+            for quote in re.findall(r"^> (?!source:|read:|archive:)(.+)$(?!\n> source:)", note, re.M):
                 if build.stored_quote(quote, g["entries"])[0] is None:
                     warnings.warn(f"guides/{g['slug']}.md: a note has a quote no linked entry stores: {quote}")
 
