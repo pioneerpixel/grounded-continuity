@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.local
+.env
+.env.*
+.DS_Store
+private/
+*.log
+*.pem
+*.key
+.dev.vars
+.wrangler/
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
