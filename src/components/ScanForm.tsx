@@ -1,9 +1,11 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ScanState } from '../hooks/useScanner';
-import { clearSavedResults } from '../utils/scanCache';
+import { clearSavedResults, readSavedResults } from '../utils/scanCache';
+import { SeeResults } from './SeeResults';
+import { buttonClass } from './styles';
 
-const SECONDARY =
-  'rounded border border-control bg-white px-3 py-1.5 font-semibold text-navy hover:bg-navy-pale';
+const hasSavedResults = () => readSavedResults().length > 0;
 
 /** The worker starts about 2.5 lookups a second. */
 const SECONDS_PER_LOOKUP = 0.42;
@@ -38,11 +40,35 @@ interface ScanFormProps {
 
 export function ScanForm({ state, onStart, onCancel }: ScanFormProps) {
   const [input, setInput] = useState('');
+  const [scanned, setScanned] = useState<string | null>(null);
   const [cleared, setCleared] = useState('');
-  const { status, counts, rejected } = state;
+  const [hasSaved, setHasSaved] = useState(hasSavedResults);
+  const { status, scanId, counts, briefs, rejected } = state;
   /** One button that changes from Scan to Stop, so it keeps the keyboard focus. */
   const mainButton = useRef<HTMLButtonElement>(null);
+  const clearedMessage = useRef<HTMLParagraphElement>(null);
   const isScanning = status === 'scanning';
+  const hasResults = briefs.length > 0;
+  // Once this list has a usable brief, printing is the next step, not scanning it again.
+  const hasUsableBrief = briefs.some((brief) => brief.status !== 'unavailable');
+  const isDone = status === 'finished' && hasUsableBrief && input === scanned;
+  const outcome = status === 'idle' || isScanning ? '' : outcomeText(state);
+
+  useEffect(() => setHasSaved(hasSavedResults()), [status, scanId]);
+
+  const clearSaved = () => {
+    const isCleared = clearSavedResults();
+    flushSync(() => {
+      setCleared(
+        isCleared
+          ? 'Saved results cleared.'
+          : 'This browser would not let the page clear its storage.',
+      );
+      if (isCleared) setHasSaved(false);
+    });
+    // The button just used has gone, so the focus moves to what it did.
+    if (isCleared) clearedMessage.current?.focus();
+  };
 
   return (
     <form
@@ -51,6 +77,7 @@ export function ScanForm({ state, onStart, onCancel }: ScanFormProps) {
         if (isScanning) return;
         const { submitter } = event.nativeEvent as SubmitEvent;
         setCleared('');
+        setScanned(input);
         onStart(input, submitter?.getAttribute('value') === 'fresh');
         // "Scan again" goes away while scanning, and the focus must not go with it.
         mainButton.current?.focus();
@@ -61,6 +88,12 @@ export function ScanForm({ state, onStart, onCancel }: ScanFormProps) {
       </label>
       <p id="companies-help" className="mt-1 leading-snug">
         One per line. Web and email addresses work too, and you can paste from a spreadsheet.
+      </p>
+      <p className="mt-1 leading-snug lg:hidden">
+        Your list stays in this browser. A scan sends only the domain names.{' '}
+        <a href="#privacy" className="text-navy underline">
+          Privacy details
+        </a>
       </p>
       <textarea
         id="companies"
@@ -82,7 +115,7 @@ export function ScanForm({ state, onStart, onCancel }: ScanFormProps) {
             // The second click of a double-click on "Scan domains" lands here. It must not stop the scan.
             if (event.detail < 2) onCancel();
           }}
-          className="mt-3 w-full rounded border border-control bg-white px-5 py-3 text-lg font-bold text-navy hover:bg-navy-pale"
+          className={`mt-3 w-full ${buttonClass('secondary', 'large')}`}
         >
           Stop scan
         </button>
@@ -90,37 +123,11 @@ export function ScanForm({ state, onStart, onCancel }: ScanFormProps) {
         <button
           ref={mainButton}
           type="submit"
-          className="mt-3 w-full rounded border border-navy bg-navy px-5 py-3 text-lg font-bold text-white hover:bg-navy-dark"
+          className={`mt-3 w-full ${buttonClass(isDone ? 'secondary' : 'primary', 'large')}`}
         >
           Scan domains
         </button>
       )}
-
-      <div className="mt-2 flex flex-wrap gap-2">
-        {!isScanning && (
-          <>
-            <button type="submit" value="fresh" className={SECONDARY}>
-              Scan again, ignoring saved results
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setCleared(
-                  clearSavedResults()
-                    ? 'Saved results cleared.'
-                    : 'This browser would not let the page clear its storage.',
-                )
-              }
-              className={SECONDARY}
-            >
-              Clear saved results
-            </button>
-          </>
-        )}
-      </div>
-      <p role="status" className="mt-2 font-semibold empty:mt-0">
-        {cleared}
-      </p>
 
       {isScanning && (
         <div className="mt-4">
@@ -136,8 +143,26 @@ export function ScanForm({ state, onStart, onCancel }: ScanFormProps) {
         </div>
       )}
 
-      <p role="status" className="mt-4 font-semibold empty:mt-0">
-        {status === 'idle' || isScanning ? '' : outcomeText(state)}
+      <div className={`flex flex-wrap items-center gap-3 ${outcome || hasResults ? 'mt-4' : ''}`}>
+        <p role="status" className="font-semibold">
+          {outcome}
+        </p>
+        {/* One link for the whole scan, so the keyboard focus survives the end of it. */}
+        {hasResults && <SeeResults />}
+      </div>
+
+      {!isScanning && hasSaved && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="submit" value="fresh" className={buttonClass('secondary', 'small')}>
+            Scan again, ignoring saved results
+          </button>
+          <button type="button" onClick={clearSaved} className={buttonClass('secondary', 'small')}>
+            Clear saved results
+          </button>
+        </div>
+      )}
+      <p ref={clearedMessage} role="status" tabIndex={-1} className="mt-2 font-semibold empty:mt-0">
+        {cleared}
       </p>
 
       {rejected.length > 0 && (

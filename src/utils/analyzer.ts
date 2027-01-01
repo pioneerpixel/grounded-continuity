@@ -677,9 +677,12 @@ function buildRecoveryTargets(dependencies: VendorDependency[]): RecoveryTarget[
 
 const MAX_TOP_ACTIONS = 3;
 
+const LINKED_NOTE =
+  '"Set up at some point" means the service was connected once. It may no longer be in use.';
+
 const LIMITATIONS: readonly string[] = [
   'This brief uses public internet records (DNS) only. It cannot see your backups, contracts, logins or any service that leaves no trace there.',
-  '"Set up at some point" means the service was connected once. It may no longer be in use.',
+  LINKED_NOTE,
   'The recovery times are starting points, not measurements, vendor promises or an official standard. Replace them with your own.',
 ];
 
@@ -774,6 +777,7 @@ export function analyzeDomain(
     ...dmarcFlags(result, facts),
   ].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
 
+  const hasLinked = dependencies.some(({ strength }) => strength === 'linked');
   const actionsFor = (...severities: RiskSeverity[]) =>
     flags.filter((flag) => severities.includes(flag.severity)).map((flag) => flag.action);
   const topActions = [
@@ -796,6 +800,8 @@ export function analyzeDomain(
     flags,
     recoveryTargets: buildRecoveryTargets(dependencies),
     topActions,
+    // The note is only for a brief that uses the phrase.
+    limitations: LIMITATIONS.filter((note) => hasLinked || note !== LINKED_NOTE),
   };
 }
 

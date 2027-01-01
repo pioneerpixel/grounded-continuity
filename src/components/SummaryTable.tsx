@@ -1,19 +1,14 @@
 import { Printer } from 'lucide-react';
-import type { ContinuityBrief, ExposureLevel } from '../types/scanner';
-
-const LEVELS: Record<ExposureLevel, string> = {
-  high: 'High',
-  moderate: 'Moderate',
-  low: 'Low',
-  unknown: 'Unknown',
-};
+import type { ContinuityBrief } from '../types/scanner';
+import { EXPOSURE_LABELS } from '../utils/labels';
+import { buttonClass } from './styles';
 
 function exposureText({ status, exposureLevel }: ContinuityBrief): string {
   if (status === 'not_found') return 'Unknown, domain not found';
   if (status === 'unavailable') return 'Unknown, could not check';
   if (status === 'partial') return 'Unknown, check incomplete';
   if (status === 'self_reported') return 'Unknown, not scanned';
-  return LEVELS[exposureLevel];
+  return EXPOSURE_LABELS[exposureLevel];
 }
 
 function urgentText({ status, flags }: ContinuityBrief): string {
@@ -34,8 +29,9 @@ interface SummaryTableProps {
 
 /** Every result at a glance. Choosing a business shows its brief. */
 export function SummaryTable({ briefs, selectedId, onSelect, onPrint }: SummaryTableProps) {
-  // On phones each row becomes a small block with its own labels.
-  const cell = 'px-3 py-1 sm:py-2 max-sm:block';
+  // On phones each row becomes a small block with its own labels: the name and Print button, then
+  // the domain, then the two findings side by side where they fit.
+  const cell = 'px-3 py-2 max-sm:p-0';
   const label = 'font-semibold sm:hidden';
   const isLong = briefs.length > MAX_ROWS_WITHOUT_SCROLLING;
   return (
@@ -67,9 +63,12 @@ export function SummaryTable({ briefs, selectedId, onSelect, onPrint }: SummaryT
               return (
                 <tr
                   key={brief.id}
-                  className={`border-t border-line align-top max-sm:block max-sm:py-2 ${isSelected ? 'bg-navy-pale' : ''}`}
+                  className={`border-t border-line align-top max-sm:flex max-sm:flex-wrap max-sm:gap-x-2 max-sm:gap-y-1 max-sm:px-2 max-sm:py-2 ${isSelected ? 'bg-navy-pale' : ''}`}
                 >
-                  <th scope="row" className={`break-words ${cell}`}>
+                  <th
+                    scope="row"
+                    className={`break-words max-sm:order-1 max-sm:min-w-0 max-sm:flex-1 ${cell}`}
+                  >
                     <button
                       type="button"
                       aria-current={isSelected ? 'true' : undefined}
@@ -78,25 +77,27 @@ export function SummaryTable({ briefs, selectedId, onSelect, onPrint }: SummaryT
                     >
                       {business}
                     </button>
-                    {isSelected && <span className="block font-normal">Shown below</span>}
+                    {isSelected && (
+                      <span className="font-normal max-sm:ml-2 sm:block">Shown below</span>
+                    )}
                   </th>
-                  <td className={`[overflow-wrap:anywhere] ${cell}`}>
+                  <td className={`[overflow-wrap:anywhere] max-sm:order-3 max-sm:w-full ${cell}`}>
                     <span className={label}>Domain: </span>
                     {brief.domain || 'None, from answers'}
                   </td>
-                  <td className={cell}>
+                  <td className={`max-sm:order-4 ${cell}`}>
                     <span className={label}>Exposure: </span>
                     {exposureText(brief)}
                   </td>
-                  <td className={cell}>
+                  <td className={`max-sm:order-5 ${cell}`}>
                     <span className={label}>Urgent items: </span>
                     {urgentText(brief)}
                   </td>
-                  <td className={cell}>
+                  <td className={`max-sm:order-2 ${cell}`}>
                     <button
                       type="button"
                       onClick={() => onPrint(brief.id)}
-                      className="inline-flex items-center gap-1 rounded border border-control bg-white px-3 py-1 font-bold text-navy hover:bg-navy-pale"
+                      className={buttonClass('secondary', 'small')}
                     >
                       <Printer aria-hidden size={16} /> Print
                       <span className="sr-only"> brief for {business}</span>
