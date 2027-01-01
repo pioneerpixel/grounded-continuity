@@ -3,12 +3,12 @@ import type {
   BriefStatus,
   ContinuityBrief,
   EvidenceStrength,
-  ExposureLevel,
   OutageReference,
   RiskSeverity,
   VendorCategory,
 } from '../types/scanner';
 import type { Advisor } from '../utils/advisor';
+import { EXPOSURE_LABELS } from '../utils/labels';
 
 const SEVERITY_LABELS: Record<RiskSeverity, string> = {
   high: 'Urgent',
@@ -22,13 +22,6 @@ const SEVERITY_STYLES: Record<RiskSeverity, string> = {
   medium: 'border-soon bg-soon-pale text-soon',
   low: 'border-control bg-white text-ink',
   info: 'border-control bg-white text-ink',
-};
-
-const EXPOSURE_LABELS: Record<ExposureLevel, string> = {
-  high: 'High',
-  moderate: 'Moderate',
-  low: 'Low',
-  unknown: 'Unknown',
 };
 
 const BACKBONE: readonly { title: string; categories: VendorCategory[] }[] = [
@@ -101,7 +94,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function TickItem({ children }: { children: ReactNode }) {
   return (
     <li className="flex items-baseline gap-[0.6em]">
-      <span aria-hidden className="inline-block size-[0.9em] shrink-0 border border-ink" />
+      <span
+        aria-hidden
+        className="relative top-[0.1em] inline-block size-[0.9em] shrink-0 border border-ink"
+      />
       <span>{children}</span>
     </li>
   );
@@ -169,7 +165,12 @@ function Sheet({ brief, advisor, isExample, fit }: SheetProps) {
   const sizing = isPaper
     ? PAPER_STYLES[Math.min(fit, SMALLEST)]
     : 'rounded border border-line text-[0.9375rem] leading-snug';
+  // Paper is measured on screen at any window width, so its layout cannot depend on that width.
   const columns = isPaper ? 'grid-cols-3' : 'sm:grid-cols-3';
+  const fixRow = isPaper
+    ? 'flex items-baseline gap-[0.7em]'
+    : 'flex flex-col items-start gap-[0.25em] sm:flex-row sm:items-baseline sm:gap-[0.7em]';
+  const badgeWidth = isPaper ? 'w-[8.6em] px-[0.3em]' : 'px-[0.6em] sm:w-[8.6em] sm:px-[0.3em]';
   const hasBrief = brief.status !== 'not_found' && brief.status !== 'unavailable';
 
   return (
@@ -187,7 +188,7 @@ function Sheet({ brief, advisor, isExample, fit }: SheetProps) {
         {brief.companyName && brief.domain && <p className="mt-[0.2em]">{brief.domain}</p>}
         <p className="mt-[0.5em] text-[1.15em] font-semibold leading-snug">{brief.headline}</p>
         <p className="mt-[0.5em]">
-          <strong className="mr-[0.6em] inline-block rounded-sm bg-white px-[0.6em] py-[0.1em] text-navy-dark">
+          <strong className="mr-[0.6em] inline-block rounded-sm bg-white px-[0.6em] pt-[0.2em] text-navy-dark">
             Exposure: {EXPOSURE_LABELS[brief.exposureLevel]}
           </strong>
           {exposureNote(brief)}
@@ -257,9 +258,9 @@ function Sheet({ brief, advisor, isExample, fit }: SheetProps) {
           <Section title="What to fix">
             <ul className="mt-[0.3em] space-y-[0.3em]">
               {flags.map(({ code, severity, title, detail, action }) => (
-                <li key={code} className="flex items-baseline gap-[0.7em]">
+                <li key={code} className={fixRow}>
                   <span
-                    className={`w-[8.6em] shrink-0 rounded-sm border px-[0.3em] text-center font-bold ${SEVERITY_STYLES[severity]}`}
+                    className={`shrink-0 rounded-sm border pt-[0.2em] text-center font-bold leading-none ${badgeWidth} ${SEVERITY_STYLES[severity]}`}
                   >
                     {SEVERITY_LABELS[severity]}
                   </span>

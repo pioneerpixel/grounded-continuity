@@ -93,6 +93,9 @@ const SHARED_WEBSITE_HOSTS = new Set([
 const PROFILE_PAGE_HOSTS = new Set([
   'facebook.com', 'instagram.com', 'linkedin.com', 'x.com', 'twitter.com', 'tiktok.com',
   'youtube.com', 'yelp.com', 'etsy.com', 'linktr.ee', 'google.com', 'goo.gl', 'g.page', 'g.co',
+  'fb.com', 'fb.me', 'youtu.be', 'threads.net', 'threads.com', 'pinterest.com', 'nextdoor.com',
+  'bbb.org', 'calendly.com', 'apple.com', 'tripadvisor.com', 'angi.com', 'thumbtack.com',
+  'zillow.com',
 ]);
 
 interface ParsedHost {
@@ -100,7 +103,8 @@ interface ParsedHost {
   hasPath: boolean;
 }
 
-type RootDomainResult = { domain: string } | { reason: string };
+/** A shared address, such as a Gmail one, is never a company's own domain. */
+type RootDomainResult = { domain: string } | { reason: string; isShared?: true };
 
 interface ParsedInput {
   targets: ScanTarget[];
@@ -165,13 +169,22 @@ function toRootDomain({ host, hasPath }: ParsedHost): RootDomainResult {
     return { reason: `${domain} is not a valid domain name.` };
   }
   if (SHARED_EMAIL_DOMAINS.has(domain)) {
-    return { reason: `${domain} is a shared email service. Enter the company's own domain.` };
+    return {
+      reason: `${domain} is a shared email service. Enter the company's own domain.`,
+      isShared: true,
+    };
   }
   if (SHARED_WEBSITE_HOSTS.has(domain) && host !== domain && host !== `www.${domain}`) {
-    return { reason: `${host} is an address on a shared platform. Enter the company's own domain.` };
+    return {
+      reason: `${host} is an address on a shared platform. Enter the company's own domain.`,
+      isShared: true,
+    };
   }
   if (PROFILE_PAGE_HOSTS.has(domain) && hasPath) {
-    return { reason: `This is a page on ${domain}. Enter the company's own domain.` };
+    return {
+      reason: `This is a page on ${domain}. Enter the company's own domain.`,
+      isShared: true,
+    };
   }
   return { domain };
 }
@@ -222,10 +235,23 @@ function parseLine(line: string): { hosts: ParsedHost[]; companyName: string | n
         .join(' '),
     ),
   );
-  return {
-    hosts: [...chosen].map(({ host }) => host).filter((host) => host !== null),
-    companyName: shorten(names.filter(Boolean).join(', ')) || null,
-  };
+  const hosts = [...chosen].map(({ host }) => host).filter((host) => host !== null);
+  // A cell with no letters is a phone number or a row number, unless the domain has it too: "1881, 1881.com".
+  const hostNumbers = hosts.flatMap(({ host }) => host.replaceAll('-', '').split(/\D+/));
+  const nameParts = names.filter((name) => {
+    const digits = name.replace(/\D/g, '');
+    return /\p{L}/u.test(name) || (digits !== '' && hostNumbers.includes(digits));
+  });
+  return { hosts, companyName: shorten(nameParts.join(', ')) || null };
+}
+
+/** Column titles, as in "Company, Domain". */
+const COLUMN_TITLE =
+  /^(?:(?:company|business|client|customer|contact|account)(?: name)?|name|domain(?: name)?|web ?site|web|site|url|e-?mail(?: address)?|phone(?: number)?|address|city)$/i;
+
+function isHeaderRow(line: string): boolean {
+  const cells = splitCells(line);
+  return cells.length > 1 && cells.every((cell) => COLUMN_TITLE.test(cell));
 }
 
 function parseInput(input: string): ParsedInput {
@@ -233,20 +259,28 @@ function parseInput(input: string): ParsedInput {
   const rejected: RejectedInput[] = [];
   let duplicatesRemoved = 0;
 
-  for (const rawLine of input.split(/\r\n|\r|\n/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
+  const lines = input
+    .split(/\r\n|\r|\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  // A pasted spreadsheet often starts with its column titles.
+  if (lines.length > 1 && isHeaderRow(lines[0] ?? '')) lines.shift();
 
+  for (const line of lines) {
     const { hosts, companyName } = parseLine(line);
     if (hosts.length === 0) {
       rejected.push({ input: line, reason: 'No domain, web address or email address found.' });
       continue;
     }
 
-    for (const host of hosts) {
-      const root = toRootDomain(host);
+    const roots = hosts.map(toRootDomain);
+    const ownDomains = new Set(roots.flatMap((root) => ('domain' in root ? [root.domain] : [])));
+    // Only a named line with one domain is surely one company. Otherwise the shared address may be another's.
+    const isOneCompany = companyName !== null && ownDomains.size === 1;
+    for (const root of roots) {
       if ('reason' in root) {
-        rejected.push({ input: line, reason: root.reason });
+        // The company is scanned by its own domain, so its Gmail address or Facebook page is no loss.
+        if (!(root.isShared && isOneCompany)) rejected.push({ input: line, reason: root.reason });
         continue;
       }
       const existing = targets.get(root.domain);
