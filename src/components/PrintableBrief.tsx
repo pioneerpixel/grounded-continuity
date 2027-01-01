@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   BriefStatus,
   ContinuityBrief,
   EvidenceStrength,
   OutageReference,
+  OutageStep,
   RiskSeverity,
   VendorCategory,
 } from '../types/scanner';
@@ -24,12 +25,15 @@ const SEVERITY_STYLES: Record<RiskSeverity, string> = {
   info: 'border-control bg-white text-ink',
 };
 
+const DOMAIN_HOST = 'Domain host (DNS)';
+
 const BACKBONE: readonly { title: string; categories: VendorCategory[] }[] = [
   {
     title: 'Email',
     categories: ['email_suite', 'email_hosting', 'email_security', 'email_forwarding'],
   },
-  { title: 'Domain host (DNS)', categories: ['dns_hosting'] },
+  { title: 'Website', categories: ['web_hosting'] },
+  { title: DOMAIN_HOST, categories: ['dns_hosting'] },
   { title: 'Connected apps', categories: ['email_delivery', 'business_app'] },
 ];
 
@@ -46,6 +50,9 @@ const EMPTY_COLUMN: Partial<Record<BriefStatus, string>> = {
   partial: 'None seen, but the check was not complete.',
   self_reported: 'None named.',
 };
+
+/** Per row. More would crowd the paper, and the row still names every vendor. */
+const MAX_PAPER_STEPS = 2;
 
 const BACKUP_SOURCE_URL =
   'https://learn.microsoft.com/en-us/azure/security/fundamentals/shared-responsibility';
@@ -103,6 +110,52 @@ function TickItem({ children }: { children: ReactNode }) {
   );
 }
 
+/** A web address as people type it. */
+function shortAddress(url: string): string {
+  return url.replace(/^https:\/\/(?:www\.)?|\/$/g, '');
+}
+
+function OutageStepText({ step, isOnly }: { step: OutageStep; isOnly: boolean }) {
+  const { name, isLikely, ifItStops, isRecognized, statusUrl } = step;
+  const whoToAsk = isRecognized ? 'Check its support page.' : 'Ask whoever runs it.';
+  // A name can be a phrase, such as "A web host we do not recognize".
+  const subject = isOnly ? 'it' : name.replace(/^A /, 'a ');
+  return (
+    <p className="mt-[0.15em]">
+      <strong>
+        If {subject} is down{isLikely && ' (it appears to run your email)'}:
+      </strong>{' '}
+      {ifItStops}{' '}
+      {statusUrl ? (
+        <>
+          Check{' '}
+          <a href={statusUrl} target="_blank" rel="noreferrer" className="text-navy underline">
+            {shortAddress(statusUrl)}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          .
+        </>
+      ) : (
+        whoToAsk
+      )}
+    </p>
+  );
+}
+
+function ExpiryNote({ expiry }: Pick<ContinuityBrief, 'expiry'>) {
+  if (!expiry) return null;
+  return (
+    <>
+      <strong>{expiry.outcome === 'known' ? 'Registered until:' : 'Renewal date:'}</strong>{' '}
+      {expiry.outcome === 'known' ? (
+        `${formatDate(expiry.expiresAt, { timeZone: 'UTC' })}.`
+      ) : (
+        <span className="inline-block w-[8em] border-b border-control" />
+      )}
+    </>
+  );
+}
+
 function OutageNote({ date, summary, sourceName, sourceUrl }: OutageReference) {
   return (
     <p className="mt-[0.25em] border-l-2 border-control pl-[0.6em]">
@@ -156,7 +209,7 @@ function leaveOff({ flags, exposures }: ContinuityBrief, count: number) {
 }
 
 function Sheet({ brief, advisor, isExample, fit }: SheetProps) {
-  const { dependencies, recoveryTargets, topActions } = brief;
+  const { dependencies, outageSteps, recoveryTargets, topActions } = brief;
   const isPaper = fit !== undefined;
   const isTight = isPaper && fit >= SMALLEST;
   const dropped = isPaper ? Math.max(0, fit - SMALLEST) : 0;
@@ -166,7 +219,9 @@ function Sheet({ brief, advisor, isExample, fit }: SheetProps) {
     ? PAPER_STYLES[Math.min(fit, SMALLEST)]
     : 'rounded border border-line text-[0.9375rem] leading-snug';
   // Paper is measured on screen at any window width, so its layout cannot depend on that width.
-  const columns = isPaper ? 'grid-cols-3' : 'sm:grid-cols-3';
+  const columns = isPaper ? 'grid-cols-[6.5em_1fr_9.5em]' : 'sm:grid-cols-[6.5em_1fr_9.5em]';
+  const maxSteps = !isPaper ? undefined : dropped > 0 ? 1 : MAX_PAPER_STEPS;
+  const recoveryTimes = [...new Set(recoveryTargets.map(({ suggestedRto }) => suggestedRto))];
   const fixRow = isPaper
     ? 'flex items-baseline gap-[0.7em]'
     : 'flex flex-col items-start gap-[0.25em] sm:flex-row sm:items-baseline sm:gap-[0.7em]';
@@ -208,33 +263,51 @@ function Sheet({ brief, advisor, isExample, fit }: SheetProps) {
 
       <div className={`px-[1.4em] ${isPaper ? '' : 'pb-[1.2em]'}`}>
         {dependencies.length > 0 && (
-          <Section title="What you depend on">
-            <div className={`mt-[0.4em] grid gap-[0.8em] ${columns}`}>
-              {BACKBONE.map(({ title, categories }) => {
-                const here = dependencies.filter(({ category }) => categories.includes(category));
-                return (
-                  <div key={title} className="flex flex-col rounded-sm border border-line p-[0.5em]">
-                    <h4 className="font-extrabold">{title}</h4>
-                    {here.length === 0 && <p>{EMPTY_COLUMN[brief.status] ?? ''}</p>}
-                    {Object.entries(EVIDENCE_HEADINGS).map(([strength, heading]) => {
-                      const group = here.filter((vendor) => vendor.strength === strength);
-                      if (group.length === 0) return null;
-                      return (
-                        <p key={strength} className="mt-[0.25em]">
-                          <strong>{heading}:</strong> {group.map(({ name }) => name).join(', ')}.
-                        </p>
-                      );
-                    })}
-                    <p className="mt-auto pt-[1.1em]">
-                      <span className="flex items-end gap-[0.4em]">
-                        Who has the login?
-                        <span className="min-w-[3em] flex-1 border-b border-control" />
-                      </span>
+          <Section title="What you depend on, and what to do if it is down">
+            {BACKBONE.map(({ title, categories }) => {
+              const here = dependencies.filter(({ category }) => categories.includes(category));
+              const steps = outageSteps.filter(({ category }) => categories.includes(category));
+              return (
+                <div
+                  key={title}
+                  className={`grid gap-x-[1em] gap-y-[0.15em] border-b border-line py-[0.35em] ${columns}`}
+                >
+                  <h4 className="font-extrabold">{title}</h4>
+                  <div>
+                    <p>
+                      {here.length === 0 && `${EMPTY_COLUMN[brief.status] ?? ''} `}
+                      {Object.entries(EVIDENCE_HEADINGS).map(([strength, heading]) => {
+                        const group = here.filter((vendor) => vendor.strength === strength);
+                        if (group.length === 0) return null;
+                        return (
+                          <Fragment key={strength}>
+                            <strong>{heading}:</strong> {group.map(({ name }) => name).join(', ')}.{' '}
+                          </Fragment>
+                        );
+                      })}
+                      {title === DOMAIN_HOST && <ExpiryNote expiry={brief.expiry} />}
                     </p>
+                    {steps.slice(0, maxSteps).map((step) => (
+                      <OutageStepText
+                        key={step.vendorId}
+                        step={step}
+                        isOnly={here.length === 1}
+                      />
+                    ))}
                   </div>
-                );
-              })}
-            </div>
+                  <p>
+                    Who has the login?
+                    <span className="block h-[1.4em] border-b border-control" />
+                  </p>
+                </div>
+              );
+            })}
+            <p className="mt-[0.6em] flex items-end gap-[0.4em]">
+              <strong>Who to call first</strong>
+              <span className="min-w-[3em] flex-1 border-b border-control" />
+              Phone
+              <span className="min-w-[3em] flex-1 border-b border-control" />
+            </p>
           </Section>
         )}
 
@@ -296,7 +369,9 @@ function Sheet({ brief, advisor, isExample, fit }: SheetProps) {
               </a>
               .
             </p>
-            <ul className="mt-[0.4em] space-y-[0.25em]">
+            <ul
+              className={`mt-[0.4em] ${isPaper ? 'flex flex-wrap gap-x-[1.5em] gap-y-[0.25em]' : 'space-y-[0.25em]'}`}
+            >
               <TickItem>Emergency admin access that works without the normal sign-in.</TickItem>
               <TickItem>An independent backup of cloud data.</TickItem>
               <TickItem>
@@ -306,12 +381,12 @@ function Sheet({ brief, advisor, isExample, fit }: SheetProps) {
             </ul>
             {recoveryTargets.length > 0 && (
               <p className="mt-[0.3em]">
-                <strong>Starting points, not measurements or a standard:</strong>{' '}
-                {recoveryTargets
-                  .map(
-                    ({ area, suggestedRto, suggestedRpo }) =>
-                      `${area}: back within ${suggestedRto}, lose no more than ${suggestedRpo}.`,
-                  )
+                <strong>Recovery times to start from:</strong>{' '}
+                {recoveryTimes
+                  .map((time) => {
+                    const areas = recoveryTargets.filter(({ suggestedRto }) => suggestedRto === time);
+                    return `${areas.map(({ area }) => area).join('; ')}: within ${time}.`;
+                  })
                   .join(' ')}
               </p>
             )}

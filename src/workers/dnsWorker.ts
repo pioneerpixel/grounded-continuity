@@ -4,6 +4,7 @@ import type {
   DohResolver,
   DomainScanResult,
   DohResponse,
+  DomainExpiry,
   DomainLookups,
   LookupKey,
   RejectedInput,
@@ -13,6 +14,7 @@ import type {
   WorkerCommand,
   WorkerMessage,
 } from '../types/scanner';
+import { registryUrl } from '../data/registries';
 
 // The shared tsconfig includes the DOM library, which types `self` as a Window.
 declare const self: DedicatedWorkerGlobalScope;
@@ -33,7 +35,8 @@ const RESOLVER_NAMES: Record<DohResolver, string> = {
   google: 'Google DNS',
 };
 
-const RECORD_TYPE_NUMBERS: Record<DnsRecordType, number> = { NS: 2, MX: 15, TXT: 16 };
+const RECORD_TYPE_NUMBERS: Record<DnsRecordType, number> = { A: 1, NS: 2, MX: 15, TXT: 16 };
+const CNAME_TYPE_NUMBER = 5;
 
 const DNS_NOERROR = 0;
 const DNS_NXDOMAIN = 3;
@@ -43,6 +46,7 @@ const LOOKUPS: readonly { key: LookupKey; recordType: DnsRecordType; prefix: str
   { key: 'ns', recordType: 'NS', prefix: '' },
   { key: 'txt', recordType: 'TXT', prefix: '' },
   { key: 'dmarc', recordType: 'TXT', prefix: '_dmarc.' },
+  { key: 'web', recordType: 'A', prefix: 'www.' },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -304,10 +308,13 @@ class ScanCancelledError extends Error {}
 
 class ResolverError extends Error {
   readonly canFallBack: boolean;
+  /** The HTTP status, if the server answered. */
+  readonly status: number | null;
 
-  constructor(message: string, canFallBack: boolean) {
+  constructor(message: string, canFallBack: boolean, status: number | null = null) {
     super(message);
     this.canFallBack = canFallBack;
+    this.status = status;
   }
 }
 
@@ -355,7 +362,7 @@ function waitForTurn(signal: AbortSignal): Promise<void> {
 }
 
 /* ------------------------------------------------------------------ */
-/* DNS over HTTPS                                                      */
+/* Requests                                                            */
 /* ------------------------------------------------------------------ */
 
 function isDohResponse(value: unknown): value is DohResponse {
@@ -364,17 +371,16 @@ function isDohResponse(value: unknown): value is DohResponse {
   return typeof Status === 'number' && (Answer === undefined || Array.isArray(Answer));
 }
 
-/** Sends one paced request. The timeout covers both the headers and the body. */
-async function requestDns(
-  resolver: DohResolver,
-  name: string,
-  recordType: DnsRecordType,
+/** Sends one paced request for JSON. The timeout covers both the headers and the body. */
+async function requestJson(
+  url: string,
+  serverName: string,
+  accept: string,
   signal: AbortSignal,
-): Promise<DohResponse> {
+): Promise<unknown> {
   await waitForTurn(signal);
   throwIfCancelled(signal);
 
-  const resolverName = RESOLVER_NAMES[resolver];
   const controller = new AbortController();
   const onCancel = () => controller.abort();
   signal.addEventListener('abort', onCancel, { once: true });
@@ -385,9 +391,8 @@ async function requestDns(
   }, REQUEST_TIMEOUT_MS);
 
   try {
-    const query = new URLSearchParams({ name, type: recordType });
-    const request = fetch(`${RESOLVER_URLS[resolver]}?${query}`, {
-      headers: { Accept: 'application/dns-json' },
+    const request = fetch(url, {
+      headers: { Accept: accept },
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       signal: controller.signal,
@@ -397,23 +402,39 @@ async function requestDns(
     const response = await request;
     if (!response.ok) {
       const canFallBack = response.status === 429 || response.status >= 500;
-      throw new ResolverError(`${resolverName} returned HTTP ${response.status}`, canFallBack);
+      throw new ResolverError(
+        `${serverName} returned HTTP ${response.status}`,
+        canFallBack,
+        response.status,
+      );
     }
-    const body: unknown = await response.json();
-    if (!isDohResponse(body)) {
-      throw new ResolverError(`${resolverName} sent an unreadable answer`, true);
-    }
-    return body;
+    return await response.json();
   } catch (error) {
     throwIfCancelled(signal);
     if (error instanceof ResolverError) throw error;
-    if (timedOut) throw new ResolverError(`${resolverName} did not answer in time`, true);
+    if (timedOut) throw new ResolverError(`${serverName} did not answer in time`, true);
     // A network failure or a body that is not JSON, e.g. from a firewall or Wi-Fi login page.
-    throw new ResolverError(`${resolverName} could not be reached`, true);
+    throw new ResolverError(`${serverName} could not be reached`, true);
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', onCancel);
   }
+}
+
+async function requestDns(
+  resolver: DohResolver,
+  name: string,
+  recordType: DnsRecordType,
+  signal: AbortSignal,
+): Promise<DohResponse> {
+  const resolverName = RESOLVER_NAMES[resolver];
+  const query = new URLSearchParams({ name, type: recordType });
+  const url = `${RESOLVER_URLS[resolver]}?${query}`;
+  const body = await requestJson(url, resolverName, 'application/dns-json', signal);
+  if (!isDohResponse(body)) {
+    throw new ResolverError(`${resolverName} sent an unreadable answer`, true);
+  }
+  return body;
 }
 
 /**
@@ -435,12 +456,12 @@ function normalizeRecord(recordType: DnsRecordType, data: string): string {
   return record.endsWith(' .') ? record : record.replace(/\.$/, '');
 }
 
-async function lookUp(
-  domain: string,
-  { key, recordType, prefix }: (typeof LOOKUPS)[number],
+async function lookUpName(
+  queryName: string,
+  { key, recordType }: (typeof LOOKUPS)[number],
   signal: AbortSignal,
 ): Promise<DnsLookup> {
-  const base = { key, recordType, queryName: `${prefix}${domain}` };
+  const base = { key, recordType, queryName };
 
   let resolver: DohResolver = 'cloudflare';
   let response: DohResponse;
@@ -464,9 +485,14 @@ async function lookUp(
     return { ...base, outcome: 'failed', reason };
   }
 
-  // Answers can also hold CNAME records that led to the result, so keep only the type asked for.
-  const records = (response.Answer ?? [])
-    .filter((answer) => answer.type === RECORD_TYPE_NUMBERS[recordType])
+  // Answers can also hold the CNAME records that led to the result. Only a website's are of use:
+  // they often name its host.
+  const wanted = [RECORD_TYPE_NUMBERS[recordType], ...(key === 'web' ? [CNAME_TYPE_NUMBER] : [])];
+  const answers = response.Answer ?? [];
+  // A CNAME that leads to no address is not a website.
+  const hasResult = answers.some((answer) => answer.type === RECORD_TYPE_NUMBERS[recordType]);
+  const records = (hasResult ? answers : [])
+    .filter((answer) => wanted.includes(answer.type))
     .map((answer) => normalizeRecord(recordType, answer.data));
 
   return records.length > 0
@@ -474,17 +500,69 @@ async function lookUp(
     : { ...base, outcome: 'empty', resolver };
 }
 
+async function lookUp(
+  domain: string,
+  lookup: (typeof LOOKUPS)[number],
+  signal: AbortSignal,
+): Promise<DnsLookup> {
+  const result = await lookUpName(`${lookup.prefix}${domain}`, lookup, signal);
+  const hasNone = result.outcome === 'empty' || result.outcome === 'nxdomain';
+  // Some websites have no "www" address.
+  return lookup.key === 'web' && hasNone ? lookUpName(domain, lookup, signal) : result;
+}
+
+/**
+ * In these states the date says nothing about the owner. When a .com is not renewed, the registry
+ * moves its date on a year by itself, and takes the name back later if nobody pays.
+ */
+const UNSETTLED_STATES = ['auto renew period', 'redemption period', 'pending delete'];
+
+function readExpiry(body: unknown): string | null {
+  const { events, status } = (body ?? {}) as { events?: unknown; status?: unknown };
+  if (!Array.isArray(events)) return null;
+  if (Array.isArray(status) && UNSETTLED_STATES.some((state) => status.includes(state))) return null;
+  for (const event of events as ({ eventAction?: unknown; eventDate?: unknown } | null)[]) {
+    if (event?.eventAction !== 'expiration' || typeof event.eventDate !== 'string') continue;
+    const time = Date.parse(event.eventDate);
+    if (!Number.isNaN(time)) return new Date(time).toISOString();
+  }
+  return null;
+}
+
+async function lookUpExpiry(url: string, signal: AbortSignal): Promise<DomainExpiry> {
+  try {
+    const body = await requestJson(url, 'The registry', 'application/rdap+json', signal);
+    const expiresAt = readExpiry(body);
+    return expiresAt ? { outcome: 'known', expiresAt } : { outcome: 'not_published' };
+  } catch (error) {
+    if (!(error instanceof ResolverError)) throw error;
+    // The registry answered that it does not list this name, as for some school and health domains.
+    return { outcome: error.status === 404 ? 'not_published' : 'failed' };
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Scan                                                                */
 /* ------------------------------------------------------------------ */
+
+/** One request to make, or two if the first has to be repeated elsewhere. */
+type Job = { target: ScanTarget; lookup: (typeof LOOKUPS)[number] | { key: 'expiry'; url: string } };
+
+function jobsFor(target: ScanTarget): Job[] {
+  const url = registryUrl(target.domain);
+  return [
+    ...LOOKUPS.map((lookup) => ({ target, lookup })),
+    ...(url ? [{ target, lookup: { key: 'expiry' as const, url } }] : []),
+  ];
+}
 
 interface ActiveScan {
   scanId: string;
   controller: AbortController;
   counts: ScanCounts;
   parsed: ParsedInput;
-  /** The targets that have no saved result. */
-  toLookUp: ScanTarget[];
+  /** The requests for targets that have no saved result. */
+  jobs: Job[];
   saved: DomainScanResult[];
 }
 
@@ -495,10 +573,9 @@ function post(message: WorkerMessage): void {
 }
 
 async function runScan(scan: ActiveScan): Promise<void> {
-  const { scanId, counts, toLookUp, parsed } = scan;
+  const { scanId, counts, jobs, parsed } = scan;
   const { signal } = scan.controller;
-  const jobs = toLookUp.flatMap((target) => LOOKUPS.map((lookup) => ({ target, lookup })));
-  const finishedLookups = new Map<string, Partial<DomainLookups>>();
+  const finished = new Map<string, Partial<DomainLookups> & { expiry?: DomainExpiry }>();
   let nextJob = 0;
 
   for (const result of scan.saved) {
@@ -510,24 +587,30 @@ async function runScan(scan: ActiveScan): Promise<void> {
   const runner = async () => {
     for (let job = jobs[nextJob++]; job; job = jobs[nextJob++]) {
       const { target, lookup } = job;
-      const result = await lookUp(target.domain, lookup, signal);
+      const result =
+        lookup.key === 'expiry'
+          ? await lookUpExpiry(lookup.url, signal)
+          : await lookUp(target.domain, lookup, signal);
       throwIfCancelled(signal);
 
-      const lookups = { ...finishedLookups.get(target.domain), [lookup.key]: result };
-      finishedLookups.set(target.domain, lookups);
+      const answers = { ...finished.get(target.domain), [lookup.key]: result };
+      finished.set(target.domain, answers);
       counts.completedQueries += 1;
 
-      const { mx, ns, txt, dmarc } = lookups as Partial<DomainLookups>;
-      if (mx && ns && txt && dmarc) {
+      const { mx, ns, txt, dmarc, web } = answers;
+      const expiry: DomainExpiry | undefined =
+        answers.expiry ?? (registryUrl(target.domain) ? undefined : { outcome: 'not_published' });
+      if (mx && ns && txt && dmarc && web && expiry) {
         counts.completedDomains += 1;
-        finishedLookups.delete(target.domain);
+        finished.delete(target.domain);
         post({
           type: 'DOMAIN_COMPLETE',
           scanId,
           result: {
             ...target,
             scannedAt: new Date().toISOString(),
-            lookups: { mx, ns, txt, dmarc },
+            lookups: { mx, ns, txt, dmarc, web },
+            expiry,
           },
           isSaved: false,
         });
@@ -557,24 +640,24 @@ function startScan({ scanId, input, cachedResults = [] }: StartScanCommand): voi
   const parsed = parseInput(input);
   const byDomain = new Map(cachedResults.map((result) => [result.domain, result]));
   const saved: DomainScanResult[] = [];
-  const toLookUp: ScanTarget[] = [];
+  const jobs: Job[] = [];
   for (const target of parsed.targets) {
     const result = byDomain.get(target.domain);
     // The name comes from this list, not from the scan that was saved.
     if (result) saved.push({ ...result, ...target });
-    else toLookUp.push(target);
+    else jobs.push(...jobsFor(target));
   }
   const scan: ActiveScan = {
     scanId,
     controller: new AbortController(),
     parsed,
-    toLookUp,
+    jobs,
     saved,
     counts: {
       completedDomains: saved.length,
       totalDomains: parsed.targets.length,
       completedQueries: 0,
-      totalQueries: toLookUp.length * LOOKUPS.length,
+      totalQueries: jobs.length,
     },
   };
   activeScan = scan;

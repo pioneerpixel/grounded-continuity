@@ -1,9 +1,11 @@
 import type { DomainScanResult, LookupKey } from '../types/scanner';
 import { isObject, readStored, removeStored, writeStored } from './storage';
 
-const KEY = 'grounded-continuity:scans:v1';
+const KEY = 'grounded-continuity:scans:v2';
+/** Results in an earlier form, which this version cannot read. */
+const OLD_KEY = 'grounded-continuity:scans:v1';
 const LIFETIME_MS = 24 * 60 * 60 * 1000;
-const LOOKUP_KEYS: readonly LookupKey[] = ['mx', 'ns', 'txt', 'dmarc'];
+const LOOKUP_KEYS: readonly LookupKey[] = ['mx', 'ns', 'txt', 'dmarc', 'web'];
 
 function isLookup(value: unknown, key: LookupKey): boolean {
   if (!isObject(value) || value.key !== key) return false;
@@ -16,11 +18,18 @@ function isLookup(value: unknown, key: LookupKey): boolean {
   );
 }
 
+function isExpiry(value: unknown): boolean {
+  if (!isObject(value)) return false;
+  if (value.outcome === 'not_published') return true;
+  const { outcome, expiresAt } = value;
+  return outcome === 'known' && typeof expiresAt === 'string' && !Number.isNaN(Date.parse(expiresAt));
+}
+
 /** A result is kept only if every lookup was answered and it is less than a day old. */
 function isUsable(value: unknown, now: number): value is DomainScanResult {
   if (!isObject(value) || typeof value.domain !== 'string') return false;
-  const { scannedAt, lookups } = value;
-  if (typeof scannedAt !== 'string' || !isObject(lookups)) return false;
+  const { scannedAt, lookups, expiry } = value;
+  if (typeof scannedAt !== 'string' || !isObject(lookups) || !isExpiry(expiry)) return false;
   const age = now - Date.parse(scannedAt);
   return (
     age >= 0 && age < LIFETIME_MS && LOOKUP_KEYS.every((key) => isLookup(lookups[key], key))
@@ -51,6 +60,7 @@ export function saveResult(result: DomainScanResult): void {
 
 /** Results past their 24 hours are erased, not just ignored. */
 export function dropOldResults(): void {
+  removeStored(OLD_KEY);
   if (readStored(KEY) === null) return;
   const entries = readSavedResults().map((item) => [item.domain, item]);
   if (entries.length === 0) removeStored(KEY);

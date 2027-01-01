@@ -21,5 +21,7 @@ export const EXAMPLE_BRIEF = analyzeDomain({
       'docusign=example',
     ]),
     dmarc: answer('dmarc', 'TXT', ['v=DMARC1; p=none; rua=mailto:reports@example.com']),
+    web: answer('web', 'A', ['ext-cust.squarespace.com', '198.185.159.144']),
   },
+  expiry: { outcome: 'known', expiresAt: '2027-09-14T04:00:00.000Z' },
 });

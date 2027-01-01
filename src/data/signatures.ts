@@ -39,10 +39,10 @@ const GOOGLE_WORKSPACE_OUTAGES: OutageReference[] = [
 
 export const DNS_ROLE = 'holds the settings that send visitors and email to your domain';
 const EMAIL_STOPS = 'You cannot send or receive email until the vendor recovers.';
-export const DNS_STOPS =
-  'Your website and email can become unreachable, even if the companies that run them are working.';
-export const DNS_STOPS_WITHOUT_MAIL =
-  'Your website can become unreachable, even if the company that runs it is working.';
+/** For a domain whose website and email are not known. */
+const DNS_STOPS = 'Any website or email on your domain can become unreachable.';
+
+export const WEBSITE_STOPS = 'Your website goes offline.';
 
 function mx(...domains: string[]): SignatureMatcher[] {
   return domains.map((domain) => ({ source: 'mx', domain }));
@@ -124,6 +124,28 @@ function dnsHost(
   };
 }
 
+/** Each address below is from the vendor's help page, or from its own host names in live DNS. */
+function webHost(
+  id: string,
+  name: string,
+  company: string,
+  domains: string[],
+  addresses: string[] = [],
+): SaaSSignature {
+  return {
+    id,
+    name,
+    company,
+    category: 'web_hosting',
+    whatItDoes: 'runs your website',
+    ifItStops: WEBSITE_STOPS,
+    matchers: [
+      ...domains.map((domain) => ({ source: 'web' as const, domain })),
+      ...addresses.map((address) => ({ source: 'web' as const, address })),
+    ],
+  };
+}
+
 function mailSender(
   id: string,
   name: string,
@@ -169,7 +191,7 @@ const APP_EMAIL_STOPS = 'Automatic email, such as receipts and password resets, 
 const SENDS_SUPPORT_EMAIL = 'handles customer support messages for you';
 const SUPPORT_STOPS = 'Customer support messages cannot be read or answered.';
 
-export const SAAS_SIGNATURES: readonly SaaSSignature[] = [
+const VENDORS: readonly SaaSSignature[] = [
   // Email suites
   {
     id: 'microsoft-365',
@@ -272,6 +294,51 @@ export const SAAS_SIGNATURES: readonly SaaSSignature[] = [
   mailForwarder('improvmx', 'ImprovMX', 'ImprovMX', [
     ...mx('improvmx.com'),
     ...spf('improvmx.com'),
+  ]),
+
+  // Website hosting
+  webHost('shopify-site', 'Shopify', 'Shopify', ['myshopify.com'], ['23.227.38.']),
+  webHost('squarespace-site', 'Squarespace', 'Squarespace', ['squarespace.com'], [
+    '198.185.159.144',
+    '198.185.159.145',
+    '198.49.23.144',
+    '198.49.23.145',
+  ]),
+  webHost('wix-site', 'Wix', 'Wix', ['wixdns.net', 'wixsite.com'], ['185.230.63.']),
+  webHost('godaddy-site', 'GoDaddy website builder', 'GoDaddy', ['godaddysites.com'], [
+    '13.248.243.5',
+    '76.223.105.230',
+  ]),
+  webHost('wordpress-site', 'WordPress.com', 'WordPress.com', ['wordpress.com'], [
+    '192.0.78.12',
+    '192.0.78.13',
+    '192.0.78.24',
+    '192.0.78.25',
+  ]),
+  webHost('wp-engine', 'WP Engine', 'WP Engine', ['wpengine.com', 'wpenginepowered.com'], [
+    '141.193.213.10',
+    '141.193.213.11',
+  ]),
+  webHost('webflow', 'Webflow', 'Webflow', ['webflow.com'], ['198.202.211.1']),
+  webHost('weebly', 'Weebly', 'Square', ['weebly.com'], ['199.34.228.']),
+  webHost('hubspot-site', 'HubSpot', 'HubSpot', ['hubspot.net']),
+  webHost('azure-site', 'Microsoft Azure', 'Microsoft', [
+    'azurewebsites.net',
+    'azurestaticapps.net',
+    'azurefd.net',
+  ]),
+  webHost('cloudfront', 'Amazon CloudFront', 'Amazon', ['cloudfront.net']),
+  webHost('cloudflare-pages', 'Cloudflare Pages', 'Cloudflare', ['pages.dev']),
+  webHost('netlify', 'Netlify', 'Netlify', ['netlify.app', 'netlify.com'], ['75.2.60.5']),
+  webHost('vercel', 'Vercel', 'Vercel', ['vercel-dns.com', 'vercel-dns-0.com', 'vercel-dns-017.com'], [
+    '76.76.21.',
+    '216.198.79.',
+  ]),
+  webHost('github-pages', 'GitHub Pages', 'GitHub', ['github.io'], [
+    '185.199.108.153',
+    '185.199.109.153',
+    '185.199.110.153',
+    '185.199.111.153',
   ]),
 
   // DNS hosting
@@ -472,3 +539,78 @@ export const SAAS_SIGNATURES: readonly SaaSSignature[] = [
     ['1password-site-verification='],
   ),
 ];
+
+/** Vendors' own status pages, each opened and checked. A vendor without one is left out. */
+const STATUS_PAGES: Readonly<Record<string, string>> = {
+  'microsoft-365': 'https://status.cloud.microsoft',
+  'google-workspace': 'https://www.google.com/appsstatus/dashboard/',
+  'zoho-mail': 'https://status.zoho.com',
+  fastmail: 'https://fastmailstatus.com',
+  'proton-mail': 'https://status.proton.me',
+  'icloud-mail': 'https://www.apple.com/support/systemstatus/',
+  'rackspace-email': 'https://status.apps.rackspace.com',
+  'godaddy-email': 'https://status.godaddy.com',
+  'namecheap-email': 'https://www.namecheap.com/status-updates/',
+  'ionos-email': 'https://www.ionos-status.com',
+  'titan-email': 'https://status.titan.email',
+  mimecast: 'https://status.mimecast.com',
+  barracuda: 'https://status.barracuda.com',
+  'cloudflare-email-routing': 'https://www.cloudflarestatus.com',
+  'namecheap-forwarding': 'https://www.namecheap.com/status-updates/',
+  improvmx: 'https://status.improvmx.com',
+  'shopify-site': 'https://www.shopifystatus.com',
+  'squarespace-site': 'https://status.squarespace.com',
+  'wix-site': 'https://status.wix.com',
+  'godaddy-site': 'https://status.godaddy.com',
+  webflow: 'https://status.webflow.com',
+  'azure-site': 'https://azure.status.microsoft',
+  cloudfront: 'https://health.aws.amazon.com/health/status',
+  'cloudflare-pages': 'https://www.cloudflarestatus.com',
+  netlify: 'https://www.netlifystatus.com',
+  vercel: 'https://www.vercel-status.com',
+  'github-pages': 'https://www.githubstatus.com',
+  'cloudflare-dns': 'https://www.cloudflarestatus.com',
+  'godaddy-dns': 'https://status.godaddy.com',
+  'route-53': 'https://health.aws.amazon.com/health/status',
+  'azure-dns': 'https://azure.status.microsoft',
+  'namecheap-dns': 'https://www.namecheap.com/status-updates/',
+  'squarespace-dns': 'https://status.squarespace.com',
+  'wix-dns': 'https://status.wix.com',
+  'dreamhost-dns': 'https://www.dreamhoststatus.com',
+  'hostinger-dns': 'https://statuspage.hostinger.com',
+  'ionos-dns': 'https://www.ionos-status.com',
+  'digitalocean-dns': 'https://status.digitalocean.com',
+  'vercel-dns': 'https://www.vercel-status.com',
+  'dnsimple-dns': 'https://dnsimplestatus.com',
+  'porkbun-dns': 'https://status.porkbun.com',
+  'name-com-dns': 'https://status.name.com',
+};
+
+export const SAAS_SIGNATURES: readonly SaaSSignature[] = VENDORS.map((vendor) => {
+  const statusUrl = STATUS_PAGES[vendor.id];
+  return statusUrl ? { ...vendor, statusUrl } : vendor;
+});
+
+/* ------------------------------------------------------------------ */
+/* Cloudflare's own addresses                                          */
+/* ------------------------------------------------------------------ */
+
+/** Cloudflare hides the real host of a website behind these. Source: https://www.cloudflare.com/ips-v4 */
+const CLOUDFLARE_BLOCKS = [
+  '173.245.48.0/20', '103.21.244.0/22', '103.22.200.0/22', '103.31.4.0/22', '141.101.64.0/18',
+  '108.162.192.0/18', '190.93.240.0/20', '188.114.96.0/20', '197.234.240.0/22', '198.41.128.0/17',
+  '162.158.0.0/15', '104.16.0.0/13', '104.24.0.0/14', '172.64.0.0/13', '131.0.72.0/22',
+].map((block) => {
+  const [start = '', bits = ''] = block.split('/');
+  return { start: toNumber(start), size: 2 ** (32 - Number(bits)) };
+});
+
+function toNumber(address: string): number {
+  return address.split('.').reduce((total, part) => total * 256 + Number(part), 0);
+}
+
+export function isCloudflareAddress(host: string): boolean {
+  if (!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host)) return false;
+  const address = toNumber(host);
+  return CLOUDFLARE_BLOCKS.some(({ start, size }) => address >= start && address < start + size);
+}
