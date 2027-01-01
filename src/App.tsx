@@ -147,10 +147,11 @@ export function App() {
           className="scroll-mt-4 border-t border-line pt-6 leading-snug text-muted lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:pt-0"
         >
           Your list stays in this browser. A scan sends only the domain names found in it, to
-          Cloudflare's public DNS service, or to Google's when Cloudflare does not answer. Scan
-          results are saved in this browser for 24 hours. Your details stay saved until you erase
-          them. Cloudflare Web Analytics counts visits to this page without cookies. It is not given
-          your list, answers or details.
+          Cloudflare's public DNS service, or to Google's when Cloudflare does not answer. To find a
+          renewal date, it also sends the domain name to the registry that runs its ending, such as
+          Verisign for .com. Scan results are saved in this browser for 24 hours. Your details stay
+          saved until you erase them. Cloudflare Web Analytics counts visits to this page without
+          cookies. It is not given your list, answers or details.
         </footer>
       </main>
 

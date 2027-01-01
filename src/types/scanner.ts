@@ -2,7 +2,7 @@
 /* DNS over HTTPS                                                      */
 /* ------------------------------------------------------------------ */
 
-export type DnsRecordType = 'MX' | 'NS' | 'TXT';
+export type DnsRecordType = 'MX' | 'NS' | 'TXT' | 'A';
 
 export type DohResolver = 'cloudflare' | 'google';
 
@@ -39,8 +39,11 @@ export interface DohResponse {
 /* Lookup results                                                      */
 /* ------------------------------------------------------------------ */
 
-/** The four lookups made for every domain. `dmarc` is the TXT record on _dmarc.DOMAIN. */
-export type LookupKey = 'mx' | 'ns' | 'txt' | 'dmarc';
+/**
+ * The lookups made for every domain. `dmarc` is the TXT record on _dmarc.DOMAIN. `web` is the A
+ * record on www.DOMAIN, or on DOMAIN itself when www has none.
+ */
+export type LookupKey = 'mx' | 'ns' | 'txt' | 'dmarc' | 'web';
 
 interface LookupBase {
   key: LookupKey;
@@ -55,6 +58,7 @@ export interface LookupAnswered extends LookupBase {
   /**
    * MX: "10 mail.example.com". NS: "ns1.example.com". Host names are lower case with no
    * trailing dot, except the null MX "0 .". TXT: the joined text without DNS quoting.
+   * A: IPv4 addresses, and the host names (CNAME) that led to them.
    */
   records: string[];
 }
@@ -81,6 +85,15 @@ export type DnsLookup = LookupAnswered | LookupEmpty | LookupNxdomain | LookupFa
 
 export type DomainLookups = Record<LookupKey, DnsLookup>;
 
+/** When the domain's registration ends, from the registry that runs its ending, such as ".com". */
+export type DomainExpiry =
+  /** ISO 8601. */
+  | { outcome: 'known'; expiresAt: string }
+  /** The registry gives no date, or has no lookup that a browser can use. */
+  | { outcome: 'not_published' }
+  /** No usable answer this time. */
+  | { outcome: 'failed' };
+
 /* ------------------------------------------------------------------ */
 /* Scan input and output                                               */
 /* ------------------------------------------------------------------ */
@@ -100,6 +113,7 @@ export interface DomainScanResult extends ScanTarget {
   /** ISO 8601 time at which the last lookup finished. */
   scannedAt: string;
   lookups: DomainLookups;
+  expiry: DomainExpiry;
 }
 
 export interface ScanCounts {
@@ -176,13 +190,16 @@ export type VendorCategory =
   | 'email_hosting'
   | 'email_security'
   | 'email_forwarding'
+  | 'web_hosting'
   | 'dns_hosting'
   | 'email_delivery'
   | 'business_app';
 
 export type SignatureMatcher =
   /** The record's host is this domain or sits under it. */
-  | { source: 'mx' | 'ns' | 'spf'; domain: string }
+  | { source: 'mx' | 'ns' | 'spf' | 'web'; domain: string }
+  /** The website's address starts with this text: a whole address, or a block ending in a dot. */
+  | { source: 'web'; address: string }
   /** The name server's host contains this text. For vendors that use many domains. */
   | { source: 'ns'; contains: string }
   /** The TXT record starts with this text, ignoring case. */
@@ -209,6 +226,8 @@ export interface SaaSSignature {
   ifItStops: string;
   matchers: SignatureMatcher[];
   outages?: OutageReference[];
+  /** The vendor's own page that says whether the service is working. */
+  statusUrl?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -225,7 +244,7 @@ export interface SaaSSignature {
 export type EvidenceStrength = 'in_use' | 'authorized' | 'linked' | 'reported';
 
 export interface VendorDependency {
-  /** The signature's id, or "unrecognized-mx" / "unrecognized-ns". */
+  /** The signature's id, "unrecognized-mx", "unrecognized-ns", "unrecognized-web" or "web-proxy". */
   vendorId: string;
   name: string;
   company: string | null;
@@ -247,8 +266,23 @@ export interface SinglePointOfFailure {
   outages: OutageReference[];
 }
 
+/** What to know about one vendor while it is down. */
+export interface OutageStep {
+  vendorId: string;
+  category: VendorCategory;
+  name: string;
+  /** The records only suggest that the business uses this vendor. */
+  isLikely: boolean;
+  ifItStops: string;
+  /** False if only its server names are known. */
+  isRecognized: boolean;
+  statusUrl: string | null;
+}
+
 export type ContinuityFlagCode =
   | 'lookup_incomplete'
+  | 'domain_expired'
+  | 'domain_expiring'
   | 'mx_missing'
   | 'mx_null'
   | 'mx_mixed_suites'
@@ -278,12 +312,10 @@ export interface RecoveryTarget {
   vendors: string[];
   /** RTO: how long the business can manage without it. */
   suggestedRto: string;
-  /** RPO: how much recent data the business can afford to lose. */
-  suggestedRpo: string;
 }
 
 /**
- * - complete: all four lookups were answered
+ * - complete: every DNS lookup was answered
  * - partial: at least one lookup failed
  * - not_found: the domain does not exist in DNS
  * - unavailable: every lookup failed
@@ -309,6 +341,10 @@ export interface ContinuityBrief {
   exposures: SinglePointOfFailure[];
   flags: ContinuityFlag[];
   recoveryTargets: RecoveryTarget[];
+  /** The services whose failure is felt first, in the order to check them. */
+  outageSteps: OutageStep[];
+  /** Null if there was no domain to look up. */
+  expiry: DomainExpiry | null;
   /** The most useful next steps, at most three. */
   topActions: string[];
   /** What this kind of scan cannot see. Must be printed with the brief. */

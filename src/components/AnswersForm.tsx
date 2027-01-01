@@ -8,6 +8,7 @@ import { buttonClass, INPUT, PANEL, PANEL_TITLE } from './styles';
 const CATEGORIES: readonly { title: string; categories: VendorCategory[] }[] = [
   { title: 'Email', categories: ['email_suite', 'email_hosting'] },
   { title: 'Email filtering and forwarding', categories: ['email_security', 'email_forwarding'] },
+  { title: 'Website', categories: ['web_hosting'] },
   { title: 'Who holds your domain, if you have one', categories: ['dns_hosting'] },
   { title: 'Services that send email for you', categories: ['email_delivery'] },
   { title: 'Other apps', categories: ['business_app'] },

@@ -7,6 +7,7 @@ import type {
   DomainScanResult,
   EvidenceStrength,
   LookupKey,
+  OutageStep,
   RecoveryTarget,
   RiskSeverity,
   SaaSSignature,
@@ -15,7 +16,12 @@ import type {
   VendorCategory,
   VendorDependency,
 } from '../types/scanner';
-import { DNS_ROLE, DNS_STOPS, DNS_STOPS_WITHOUT_MAIL, SAAS_SIGNATURES } from '../data/signatures';
+import {
+  DNS_ROLE,
+  isCloudflareAddress,
+  SAAS_SIGNATURES,
+  WEBSITE_STOPS,
+} from '../data/signatures';
 
 /* ------------------------------------------------------------------ */
 /* Reading the records                                                 */
@@ -41,6 +47,8 @@ interface DomainFacts {
   txtRecords: string[];
   spf: SpfFacts;
   dmarcRecords: string[];
+  /** The website's addresses, and the host names that led to them. */
+  webHosts: string[];
 }
 
 function recordsOf(lookup: DnsLookup): string[] {
@@ -109,7 +117,35 @@ function readFacts({ lookups }: DomainScanResult): DomainFacts {
     txtRecords,
     spf: readSpf(txtRecords),
     dmarcRecords: recordsOf(lookups.dmarc).filter((record) => /^v\s*=\s*DMARC1\s*(?:;|$)/i.test(record)),
+    webHosts: recordsOf(lookups.web),
   };
+}
+
+/** Words for what runs on the domain. They name only what the records show. */
+interface Services {
+  /** For the start of a sentence, e.g. "Your website and email". */
+  subject: string;
+  isNone: boolean;
+  isBoth: boolean;
+}
+
+function readServices({ mxHosts, webHosts }: DomainFacts): Services {
+  const found = [...(webHosts.length > 0 ? ['website'] : []), ...(mxHosts.length > 0 ? ['email'] : [])];
+  return {
+    subject: found.length > 0 ? `Your ${found.join(' and ')}` : 'Any website or email on this domain',
+    isNone: found.length === 0,
+    isBoth: found.length === 2,
+  };
+}
+
+function lowerFirst(text: string): string {
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function domainHostStops(facts: DomainFacts): string {
+  const { subject, isNone, isBoth } = readServices(facts);
+  if (isNone) return `${subject} can become unreachable.`;
+  return `${subject} can become unreachable, even if the ${isBoth ? 'companies that run them are' : 'company that runs it is'} working.`;
 }
 
 function readDmarcTags(record: string): Map<string, string> {
@@ -138,14 +174,16 @@ const CATEGORY_ORDER: Record<VendorCategory, number> = {
   email_hosting: 1,
   email_security: 2,
   email_forwarding: 3,
-  dns_hosting: 4,
-  email_delivery: 5,
-  business_app: 6,
+  web_hosting: 4,
+  dns_hosting: 5,
+  email_delivery: 6,
+  business_app: 7,
 };
 
 const STRENGTH_BY_SOURCE: Record<SignatureMatcher['source'], EvidenceStrength> = {
   mx: 'in_use',
   ns: 'in_use',
+  web: 'in_use',
   spf: 'authorized',
   txt: 'linked',
 };
@@ -153,6 +191,7 @@ const STRENGTH_BY_SOURCE: Record<SignatureMatcher['source'], EvidenceStrength> =
 const EVIDENCE_LABELS: Record<SignatureMatcher['source'], string> = {
   mx: 'Mail server (MX)',
   ns: 'Name server (NS)',
+  web: 'Website address',
   spf: 'Approved sender (SPF)',
   txt: 'Verification record (TXT)',
 };
@@ -163,6 +202,8 @@ function valuesFor(source: SignatureMatcher['source'], facts: DomainFacts): stri
       return facts.mxHosts;
     case 'ns':
       return facts.nsHosts;
+    case 'web':
+      return facts.webHosts;
     case 'spf':
       return facts.spf.domains;
     case 'txt':
@@ -173,6 +214,11 @@ function valuesFor(source: SignatureMatcher['source'], facts: DomainFacts): stri
 function matches(matcher: SignatureMatcher, value: string): boolean {
   if ('domain' in matcher) return isAtOrUnder(value, matcher.domain);
   if ('contains' in matcher) return value.includes(matcher.contains);
+  if ('address' in matcher) {
+    return matcher.address.endsWith('.')
+      ? value.startsWith(matcher.address)
+      : value === matcher.address;
+  }
   return value.toLowerCase().startsWith(matcher.prefix.toLowerCase());
 }
 
@@ -197,9 +243,7 @@ function describe(
   facts: DomainFacts,
 ): Pick<VendorDependency, 'whatItDoes' | 'ifItStops'> {
   const { category, whatItDoes, ifItStops } = signature;
-  if (category === 'dns_hosting' && facts.mxHosts.length === 0) {
-    return { whatItDoes, ifItStops: DNS_STOPS_WITHOUT_MAIL };
-  }
+  if (category === 'dns_hosting') return { whatItDoes, ifItStops: domainHostStops(facts) };
   if (!INCOMING_MAIL_CATEGORIES.includes(category)) return { whatItDoes, ifItStops };
   if (strength === 'authorized') {
     return {
@@ -266,7 +310,6 @@ function unrecognizedDependency(
 
   const isMail = source === 'mx';
   const role = isMail ? 'mail server' : 'domain host';
-  const dnsStops = facts.mxHosts.length > 0 ? DNS_STOPS : DNS_STOPS_WITHOUT_MAIL;
   const isOwnName = unknownHosts.every((host) => isAtOrUnder(host, domain));
   return {
     vendorId: `unrecognized-${source}`,
@@ -277,8 +320,27 @@ function unrecognizedDependency(
     whatItDoes: isMail
       ? 'receives your email'
       : DNS_ROLE,
-    ifItStops: isMail ? 'Incoming email is delayed or lost until it recovers.' : dnsStops,
+    ifItStops: isMail ? 'Incoming email is delayed or lost until it recovers.' : domainHostStops(facts),
     evidence: unknownHosts.map((host) => `${EVIDENCE_LABELS[source]}: ${host}`),
+  };
+}
+
+const WEB_PROXY_ID = 'web-proxy';
+const UNRECOGNIZED_MAIL_ID = 'unrecognized-mx';
+
+/** For a website that no signature explains. Cloudflare in front of it hides the real host. */
+function unrecognizedWebsite({ webHosts }: DomainFacts): VendorDependency | null {
+  if (webHosts.length === 0) return null;
+  const isHidden = webHosts.some(isCloudflareAddress);
+  return {
+    vendorId: isHidden ? WEB_PROXY_ID : 'unrecognized-web',
+    name: isHidden ? 'Cloudflare, which may be hiding another web host' : 'A web host we do not recognize',
+    company: null,
+    category: 'web_hosting',
+    strength: 'in_use',
+    whatItDoes: isHidden ? 'passes visitors on to your website' : 'runs your website',
+    ifItStops: WEBSITE_STOPS,
+    evidence: webHosts.map((host) => `${EVIDENCE_LABELS.web}: ${host}`),
   };
 }
 
@@ -287,8 +349,10 @@ function findDependencies(
   facts: DomainFacts,
   signatures: readonly SaaSSignature[],
 ): VendorDependency[] {
+  const recognized = signatures.map((signature) => matchSignature(signature, facts));
   return [
-    ...signatures.map((signature) => matchSignature(signature, facts)),
+    ...recognized,
+    recognized.some((match) => match?.category === 'web_hosting') ? null : unrecognizedWebsite(facts),
     unrecognizedDependency('mx', domain, facts, signatures),
     unrecognizedDependency('ns', domain, facts, signatures),
   ]
@@ -310,20 +374,31 @@ function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
-function findExposures(
+interface MailRoute {
+  /** Vendors that receive email first. The others listed are backups. */
+  primaryIds: Set<string>;
+  filters: VendorDependency[];
+  /** The suites that run the mailboxes, or the one that seems to if `isInferred`. */
+  suites: VendorDependency[];
+  isInferred: boolean;
+}
+
+function findMailRoute(
   dependencies: VendorDependency[],
   facts: DomainFacts,
   signatures: readonly SaaSSignature[],
-): SinglePointOfFailure[] {
-  const exposures: SinglePointOfFailure[] = [];
-  const inUse = dependencies.filter((dependency) => dependency.strength === 'in_use');
-  const mailVendors = inUse.filter((dependency) => dependency.category !== 'dns_hosting');
-  const dnsVendors = inUse.filter((dependency) => dependency.category === 'dns_hosting');
+): MailRoute {
   const primaryIds = new Set(
     signatures.filter((signature) => isPrimaryMail(signature, facts)).map(({ id }) => id),
   );
-  const filters = inUse.filter(
-    ({ category, vendorId }) => category === 'email_security' && primaryIds.has(vendorId),
+  const mailMatchers = signatures.flatMap(({ matchers }) =>
+    matchers.filter(({ source }) => source === 'mx'),
+  );
+  const isUnknown = (host: string) => !mailMatchers.some((matcher) => matches(matcher, host));
+  if (facts.primaryMxHosts.some(isUnknown)) primaryIds.add(UNRECOGNIZED_MAIL_ID);
+  const filters = dependencies.filter(
+    ({ category, strength, vendorId }) =>
+      category === 'email_security' && strength === 'in_use' && primaryIds.has(vendorId),
   );
 
   // Behind a filter, MX records show the filter, and SPF is the only sign of the mailbox provider.
@@ -333,7 +408,20 @@ function findExposures(
   const approvedSuites = allSuites.filter((suite) => suite.strength === 'authorized');
   const isInferred =
     activeSuites.length === 0 && approvedSuites.length === 1 && filters.length > 0;
-  const suites = isInferred ? approvedSuites : activeSuites;
+  return { primaryIds, filters, suites: isInferred ? approvedSuites : activeSuites, isInferred };
+}
+
+function findExposures(
+  dependencies: VendorDependency[],
+  facts: DomainFacts,
+  { primaryIds, filters, suites }: MailRoute,
+  signatures: readonly SaaSSignature[],
+): SinglePointOfFailure[] {
+  const exposures: SinglePointOfFailure[] = [];
+  const inUse = dependencies.filter((dependency) => dependency.strength === 'in_use');
+  const mailVendors = inUse.filter(({ category }) => INCOMING_MAIL_CATEGORIES.includes(category));
+  const webVendors = inUse.filter(({ category }) => category === 'web_hosting');
+  const dnsVendors = inUse.filter(({ category }) => category === 'dns_hosting');
 
   for (const suite of suites) {
     let certainty = 'Your email appears to run';
@@ -363,7 +451,7 @@ function findExposures(
   const [onlyMailVendor] = mailVendors;
   if (
     mailVendors.length === 1 &&
-    onlyMailVendor?.vendorId === 'unrecognized-mx' &&
+    onlyMailVendor?.vendorId === UNRECOGNIZED_MAIL_ID &&
     facts.mxHosts.length === 1
   ) {
     exposures.push({
@@ -380,26 +468,33 @@ function findExposures(
   const nsParents = new Set(facts.nsHosts.map((host) => host.slice(host.indexOf('.') + 1)));
   if (dnsVendors.length === 1 && onlyDnsVendor && (onlyDnsVendor.company || nsParents.size === 1)) {
     const provider = onlyDnsVendor.company ? onlyDnsVendor.name : 'one provider';
-    const hasMail = facts.mxHosts.length > 0;
+    const { subject, isNone, isBoth } = readServices(facts);
     exposures.push({
       id: 'single-dns-provider',
-      title: hasMail
-        ? 'Your website and email share one domain host'
-        : 'Your website depends on one domain host',
-      detail: `All your domain settings are held by ${provider}. This is normal for a small business, but an outage or a lost login there can take your ${hasMail ? 'website and email offline together' : 'website offline'}.`,
+      title: isBoth
+        ? `${subject} share one domain host`
+        : `${isNone ? 'This domain' : subject} depends on one domain host`,
+      detail: `All your domain settings are held by ${provider}. This is normal for a small business, but an outage or a lost login there can take ${lowerFirst(subject)} offline${isBoth ? ' together' : ''}.`,
       workaround: 'Ask your IT provider to save a copy of your domain settings (DNS records), turn on two-step sign-in, and make sure two people can get into that account.',
       outages: [],
     });
   }
 
-  const sharedCompany = mailVendors.find(
-    ({ company }) => company !== null && dnsVendors.some((vendor) => vendor.company === company),
-  )?.company;
+  const has = (vendors: VendorDependency[], company: string) =>
+    vendors.some((vendor) => vendor.company === company);
+  const sharedCompany = dnsVendors
+    .map(({ company }) => company)
+    .find((company) => company && (has(mailVendors, company) || has(webVendors, company)));
   if (sharedCompany) {
+    const services = [
+      ...(has(mailVendors, sharedCompany) ? ['email'] : []),
+      ...(has(webVendors, sharedCompany) ? ['website'] : []),
+    ];
+    const lost = services.join(' and ');
     exposures.push({
       id: 'shared-company',
-      title: `${sharedCompany} handles both your domain settings and your email`,
-      detail: `If both are under one ${sharedCompany} account and it is locked, unpaid or broken into, you could lose your email and the means to redirect it at the same time.`,
+      title: `${sharedCompany} handles your domain settings and your ${lost}`,
+      detail: `If these are under one ${sharedCompany} account and it is locked, unpaid or broken into, you could lose your ${lost} and the means to redirect ${services.length > 1 ? 'them' : 'it'} at the same time.`,
       workaround: `Check that the recovery email for your ${sharedCompany} account is not an address on this domain.`,
       outages: [],
     });
@@ -419,7 +514,51 @@ const LOOKUP_LABELS: Record<LookupKey, string> = {
   ns: 'domain host',
   txt: 'sender and app settings',
   dmarc: 'impostor protection setting',
+  web: 'website address',
 };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Most domains renew by themselves near the end, so an earlier warning would mostly be noise. */
+const EXPIRES_SOON_DAYS = 30;
+const EXPIRES_NOW_DAYS = 7;
+
+function longDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+}
+
+function expiryFlags(
+  { expiry, scannedAt }: DomainScanResult,
+  services: Services,
+): ContinuityFlag[] {
+  if (expiry.outcome !== 'known') return [];
+  const days = Math.floor((Date.parse(expiry.expiresAt) - Date.parse(scannedAt)) / DAY_MS);
+  if (days > EXPIRES_SOON_DAYS) return [];
+  const date = longDate(expiry.expiresAt);
+  const lost = `${lowerFirst(services.subject)} ${services.isBoth ? 'stop' : 'stops'}`;
+  const action =
+    'Sign in where you bought the domain. Check that it is set to renew by itself, and that the payment card there still works.';
+  if (days < 0) {
+    return [
+      {
+        code: 'domain_expired',
+        severity: 'high',
+        title: 'Your domain is past its renewal date',
+        detail: `The registry lists it as registered until ${date}. If it is not renewed, ${lost}, and someone else could later buy the name.`,
+        action,
+      },
+    ];
+  }
+  const when = days === 0 ? 'within a day' : `in ${days} ${days === 1 ? 'day' : 'days'}`;
+  return [
+    {
+      code: 'domain_expiring',
+      severity: days <= EXPIRES_NOW_DAYS ? 'high' : 'medium',
+      title: `Your domain is due for renewal ${when}`,
+      detail: `It is registered until ${date}. If it is not renewed, ${lost}.`,
+      action,
+    },
+  ];
+}
 
 function mailFlags(result: DomainScanResult, facts: DomainFacts): ContinuityFlag[] {
   if (!isKnown(result.lookups.mx)) return [];
@@ -624,9 +763,8 @@ type RecoveryPlan = Omit<RecoveryTarget, 'vendors'> & { categories: VendorCatego
 
 /**
  * Starting points, not measurements. No official standard sets these numbers: NIST SP 800-34 leaves
- * them to each business. They follow published tiers. Business-critical, which
- * includes email, is 2-4 hours to recover and 1-4 hours of lost data. Non-critical is 24-48 hours
- * to recover and 24 hours of lost data.
+ * them to each business. They follow published tiers: 2-4 hours to recover what is critical, which
+ * includes email, and 24-48 hours for the rest.
  * https://www.avepoint.com/blog/backup/rto-rpo-recovery-time-and-recovery-point-objectives-explained
  */
 const RECOVERY_PLANS: readonly RecoveryPlan[] = [
@@ -634,25 +772,21 @@ const RECOVERY_PLANS: readonly RecoveryPlan[] = [
     area: 'Email and shared files',
     categories: ['email_suite', 'email_hosting', 'email_security', 'email_forwarding'],
     suggestedRto: '4 hours',
-    suggestedRpo: '4 hours of data',
   },
   {
     area: 'Website and domain',
-    categories: ['dns_hosting'],
+    categories: ['web_hosting', 'dns_hosting'],
     suggestedRto: '4 hours',
-    suggestedRpo: 'your last settings change',
   },
   {
     area: 'Services that send email for you',
     categories: ['email_delivery'],
     suggestedRto: '1 day',
-    suggestedRpo: '1 day of data',
   },
   {
     area: 'Other apps you still use',
     categories: ['business_app'],
     suggestedRto: '1 day',
-    suggestedRpo: '1 day of data',
   },
 ];
 
@@ -672,6 +806,64 @@ function buildRecoveryTargets(dependencies: VendorDependency[]): RecoveryTarget[
 }
 
 /* ------------------------------------------------------------------ */
+/* What to do while a vendor is down                                   */
+/* ------------------------------------------------------------------ */
+
+/** Services the business stops without. The others can wait, and their status pages are many. */
+const ESSENTIAL_CATEGORIES: readonly VendorCategory[] = [
+  ...INCOMING_MAIL_CATEGORIES,
+  'web_hosting',
+  'dns_hosting',
+];
+
+function toOutageStep(
+  { vendorId, name, category, ifItStops }: VendorDependency,
+  signatures: readonly SaaSSignature[],
+  isLikely = false,
+): OutageStep {
+  const sourceId = vendorId === WEB_PROXY_ID ? 'cloudflare-dns' : vendorId;
+  const vendor = signatures.find(({ id }) => id === sourceId);
+  return {
+    vendorId,
+    category,
+    name,
+    isLikely,
+    ifItStops,
+    isRecognized: vendor !== undefined,
+    statusUrl: vendor?.statusUrl ?? null,
+  };
+}
+
+function buildOutageSteps(
+  dependencies: VendorDependency[],
+  facts: DomainFacts,
+  { primaryIds, suites, isInferred }: MailRoute,
+  signatures: readonly SaaSSignature[],
+): OutageStep[] {
+  // Behind a filter, the mailbox provider is only a good guess, and the brief must say so.
+  const likely = (isInferred ? suites : []).map((suite) => ({
+    ...suite,
+    ifItStops: signatures.find(({ id }) => id === suite.vendorId)?.ifItStops ?? suite.ifItStops,
+  }));
+  const active = dependencies.filter(
+    ({ strength, category, vendorId }) =>
+      strength === 'in_use' &&
+      ESSENTIAL_CATEGORIES.includes(category) &&
+      // A backup mail route can fail unnoticed.
+      (!INCOMING_MAIL_CATEGORIES.includes(category) || primaryIds.has(vendorId)),
+  );
+  const hasSpareDomainHost = active.filter(({ category }) => category === 'dns_hosting').length > 1;
+  const spareNote = `${readServices(facts).subject} should stay reachable through your other domain host.`;
+  return [
+    ...likely.map((suite) => toOutageStep(suite, signatures, true)),
+    ...active.map((vendor) => {
+      const isSpared = hasSpareDomainHost && vendor.category === 'dns_hosting';
+      return toOutageStep(isSpared ? { ...vendor, ifItStops: spareNote } : vendor, signatures);
+    }),
+  ];
+}
+
+/* ------------------------------------------------------------------ */
 /* Brief                                                               */
 /* ------------------------------------------------------------------ */
 
@@ -681,7 +873,7 @@ const LINKED_NOTE =
   '"Set up at some point" means the service was connected once. It may no longer be in use.';
 
 const LIMITATIONS: readonly string[] = [
-  'This brief uses public internet records (DNS) only. It cannot see your backups, contracts, logins or any service that leaves no trace there.',
+  'This brief uses only public records: internet settings (DNS) and, where published, the domain renewal date. It cannot see your backups, contracts, logins or any service that leaves no trace there.',
   LINKED_NOTE,
   'The recovery times are starting points, not measurements, vendor promises or an official standard. Replace them with your own.',
 ];
@@ -742,24 +934,35 @@ export function analyzeDomain(
     companyName,
     scannedAt,
     status,
+    expiry: result.expiry,
     limitations: [...LIMITATIONS],
   };
 
   if (status === 'not_found' || status === 'unavailable') {
     const isMissing = status === 'not_found';
     const retry = 'Run the scan again in a few minutes.';
-    const check = 'Check the spelling. If it is right, check that the domain has not expired.';
+    const expiryWarnings = expiryFlags(result, readServices(readFacts(result)));
+    const { expiry } = result;
+    let check = 'Check the spelling. If it is right, check that the domain has not expired.';
+    if (expiry.outcome === 'known') {
+      const isPast = expiryWarnings.some(({ code }) => code === 'domain_expired');
+      check = isPast
+        ? 'Check the spelling.'
+        : `Check the spelling. If it is right, the domain is registered until ${longDate(expiry.expiresAt)}, so ask whoever runs its domain host to check the settings.`;
+    }
+    const reassurance = expiryWarnings.length > 0 ? '' : ' This does not mean that anything is wrong with it.';
     return {
       ...base,
       headline: isMissing
         ? `${domain} was not found in public internet records.`
-        : `We could not check ${domain}. This does not mean that anything is wrong with it.`,
+        : `We could not check the public records of ${domain}.${reassurance}`,
       exposureLevel: 'unknown',
       dependencies: [],
       exposures: [],
-      flags: isMissing ? [] : incompleteFlags(result),
+      flags: [...expiryWarnings, ...incompleteFlags(result)],
       recoveryTargets: [],
-      topActions: [isMissing ? check : retry],
+      outageSteps: [],
+      topActions: [...expiryWarnings.map(({ action }) => action), isMissing ? check : retry],
       // The other notes explain parts that this brief does not have.
       limitations: LIMITATIONS.slice(0, 1),
     };
@@ -767,8 +970,10 @@ export function analyzeDomain(
 
   const facts = readFacts(result);
   const dependencies = findDependencies(domain, facts, signatures);
-  const exposures = findExposures(dependencies, facts, signatures);
+  const mailRoute = findMailRoute(dependencies, facts, signatures);
+  const exposures = findExposures(dependencies, facts, mailRoute, signatures);
   const flags = [
+    ...expiryFlags(result, readServices(facts)),
     ...incompleteFlags(result),
     ...mailFlags(result, facts),
     ...suiteFlags(dependencies),
@@ -799,6 +1004,7 @@ export function analyzeDomain(
     exposures,
     flags,
     recoveryTargets: buildRecoveryTargets(dependencies),
+    outageSteps: buildOutageSteps(dependencies, facts, mailRoute, signatures),
     topActions,
     // The note is only for a brief that uses the phrase.
     limitations: LIMITATIONS.filter((note) => hasLinked || note !== LINKED_NOTE),
@@ -846,7 +1052,8 @@ export function briefFromAnswers(
       outages: outages ?? [],
     }));
 
-  const allNames = dependencies.map(({ name }) => name);
+  // One vendor can be named for two roles, such as Squarespace for the website and the domain.
+  const allNames = [...new Set(dependencies.map(({ name }) => name))];
   const names = joinNames(
     allNames.length > MAX_HEADLINE_NAMES
       ? [
@@ -869,6 +1076,10 @@ export function briefFromAnswers(
     exposures,
     flags: [],
     recoveryTargets: buildRecoveryTargets(dependencies),
+    outageSteps: dependencies
+      .filter(({ category }) => ESSENTIAL_CATEGORIES.includes(category))
+      .map((dependency) => toOutageStep(dependency, signatures)),
+    expiry: null,
     topActions: exposures.map(({ workaround }) => workaround).slice(0, MAX_TOP_ACTIONS),
     limitations: [...ANSWER_LIMITATIONS],
   };
